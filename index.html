@@ -230,7 +230,7 @@ const Sync={cfg:{url:"",key:"",last:0,err:""},busy:false,_t:null,
   start(){window.addEventListener("online",()=>{render(false);this.all()});window.addEventListener("offline",()=>render(false));
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")this.all()});setInterval(()=>this.all(),60000);this.all()},
   // sincronización completa: sube lo pendiente y baja lo nuevo de la planilla (lo cargado en otro dispositivo)
-  async all(){await this.push();await this.pullQuiet()},
+  async all(){await this.push();await this.pullQuiet();await this.eventuales(mesDe(hoyISO()))},
   async pullQuiet(){if(this.pulling||!this.cfg.url||!navigator.onLine||this.busy)return;this.pulling=true;
     try{const r=await fetch(this.cfg.url+(this.cfg.url.includes("?")?"&":"?")+"action=dump&key="+encodeURIComponent(this.cfg.key));const j=await r.json();if(!j.ok)throw new Error(j.error);
       for(const d of j.docs){if(!d.path||!d.data)continue;const cur=LocalDB.raw(d.path);
@@ -239,6 +239,12 @@ const Sync={cfg:{url:"",key:"",last:0,err:""},busy:false,_t:null,
         await LocalDB.putRemote(d.path,d.data)}
       ensureSubs();this.cfg.lastPull=Date.now();await this.save()}
     catch(e){}finally{this.pulling=false}},
+  evT:{},
+  async eventuales(mes,force){if(!this.cfg.url||!navigator.onLine)return;if(!force&&this.evT[mes]&&Date.now()-this.evT[mes]<60000)return;this.evT[mes]=Date.now();
+    try{const r=await fetch(this.cfg.url+(this.cfg.url.includes("?")?"&":"?")+"action=eventuales&mes="+encodeURIComponent(mes)+"&key="+encodeURIComponent(this.cfg.key));const j=await r.json();
+      if(!j.ok){if(j.error==="accion"&&!S.evSinScript){S.evSinScript=true;render(false)}return}
+      const prev=JSON.stringify(S.evOtro[mes]||null);S.evSinScript=false;S.evOtro[mes]=j.docs||[];S.evAt[mes]=Date.now();
+      await LocalDB.meta("evOtro",{docs:S.evOtro,at:S.evAt});if(JSON.stringify(S.evOtro[mes])!==prev||scr().name==="topes"||scr().name==="tope")render(false)}catch(e){}},
   soon(){clearTimeout(this._t);this._t=setTimeout(()=>this.push(),2500)},
   async push(manual){if(this.busy||!this.cfg.url)return;if(!navigator.onLine){if(manual)toast("Sin conexión: se sube cuando vuelva");return}
     const snap=LocalDB.pendingSnapshot();if(!snap.length){if(manual){this.cfg.last=Date.now();await this.save();toast("No hay nada pendiente")}return}
@@ -283,15 +289,15 @@ function vSync(){const c=Sync.cfg,n=LocalDB.pendingCount();
 // ================= taxonomía acordada =================
 const RUBROS={"Alquiler":"Fijos","Servicios":"Fijos","Suscripciones":"Fijos","Celular":"Fijos","Prepaga":"Fijos","Monotributo":"Fijos","Caja de seguridad":"Fijos","Limpieza":"Fijos","Gimnasio":"Fijos","Terapia":"Fijos",
 "Supermercado":"Necesarios variables","Transporte":"Necesarios variables","Salud":"Necesarios variables","Hogar":"Necesarios variables",
-"Comida del día":"Discrecionales","Salidas":"Discrecionales","Delivery":"Discrecionales","Bajón":"Discrecionales","Ropa y cuidado personal":"Discrecionales","Tecnología":"Discrecionales","Ajedrez":"Discrecionales","Flores":"Discrecionales","Joda":"Discrecionales","Regalos":"Discrecionales","Otros":"Discrecionales",
+"Comida del día":"Discrecionales","Salidas":"Discrecionales","Delivery":"Discrecionales","Bajón":"Discrecionales","Ropa y cuidado personal":"Discrecionales","Estética":"Discrecionales","Tecnología":"Discrecionales","Ajedrez":"Discrecionales","Flores":"Discrecionales","Joda":"Discrecionales","Regalos":"Discrecionales","Otros":"Discrecionales",
 "Inversión":"Ahorro","Fondo de viaje":"Ahorro","Préstamo otorgado":"Fuera del gasto"};
 const ICO={"Alquiler":["🏠","#C2402F"],"Servicios":["💡","#D9822B"],"Suscripciones":["📺","#8E44AD"],"Celular":["📱","#2E86C1"],"Prepaga":["🩺","#16A085"],"Monotributo":["🧾","#7F8C8D"],"Caja de seguridad":["🔐","#5D6D7E"],"Limpieza":["🧹","#48C9B0"],"Gimnasio":["🏋️","#27AE60"],"Terapia":["🧠","#A569BD"],
 "Supermercado":["🛒","#1ABC9C"],"Transporte":["🚌","#3498DB"],"Salud":["💊","#E74C3C"],"Hogar":["🛋️","#5DADE2"],
-"Comida del día":["🥐","#F4B400"],"Salidas":["🍽️","#00B8A9"],"Delivery":["🛵","#FF7043"],"Bajón":["🍕","#E8505B"],"Ropa y cuidado personal":["👕","#6C8E3E"],"Tecnología":["💻","#34495E"],"Ajedrez":["♟️","#4E5D6C"],"Flores":["💐","#E84393"],"Joda":["🎉","#8BC34A"],"Regalos":["🎁","#B08D57"],"Otros":["📦","#95A5A6"],
+"Comida del día":["🥐","#F4B400"],"Salidas":["🍽️","#00B8A9"],"Delivery":["🛵","#FF7043"],"Bajón":["🍕","#E8505B"],"Ropa y cuidado personal":["👕","#6C8E3E"],"Estética":["💅","#C2185B"],"Tecnología":["💻","#34495E"],"Ajedrez":["♟️","#4E5D6C"],"Flores":["💐","#E84393"],"Joda":["🎉","#8BC34A"],"Regalos":["🎁","#B08D57"],"Otros":["📦","#95A5A6"],
 "Inversión":["📈","#2ECC71"],"Fondo de viaje":["✈️","#F39C12"],"Préstamo otorgado":["🤝","#7D6608"],
 "Sueldo":["💵","#2E86C1"],"Otros ingresos":["➕","#27AE60"],"Reintegro":["↩️","#16A085"],"Transferencia":["⇄","#7F8C8D"],"Ajuste de saldo":["±","#7F8C8D"]};
 const GRUPOS=["Discrecionales","Necesarios variables","Fijos","Ahorro","Fuera del gasto"];
-const DISC=["Comida del día","Salidas","Delivery","Bajón","Ropa y cuidado personal","Flores","Joda","Ajedrez","Regalos","Otros"];
+const DISC=["Comida del día","Salidas","Delivery","Bajón","Ropa y cuidado personal","Estética","Flores","Joda","Ajedrez","Regalos","Otros"];
 const COMPARTIDO_DEF=new Set(["Alquiler","Servicios","Limpieza","Supermercado","Hogar","Caja de seguridad"]);
 const PERSONAS=["Mati","Cami","Compartido"];
 const ING_TIPOS=["Sueldo","Otros ingresos","Reintegro"];
@@ -308,11 +314,12 @@ const REGLAS=[
  [/s[uú]per\b|supermercado|coto|carrefour|jumbo|\bd[ií]a\b|chino|verduler|verdura|carnicer|fiambrer|diet[eé]tica|perfumer|shampoo/i,"Supermercado","Compartido"],
  [/\bsube\b|uber|cabify|didi|taxi|subte|colectivo|nafta|\btren\b|peaje|estacionamiento/i,"Transporte"],
  [/proyector|teclado|joystick|toner|compu|tel[eé]fono|\bcelu|auricular|cargador|pantalla|m[aá]quina l[aá]ser/i,"Tecnología"],
+ [/peluquer|cejas|depilaci|tintura|maquillaje|manicur|u[ñn]as|drenaje|est[eé]tica|cosm[eé]tica|perfilador/i,"Estética"],
  [/zapatillas|ropa|remera|pantal[oó]n|campera|mochila|morral|peluquer|cejas|depilaci|tintura|maquillaje|gomitas|estuche|cartuchera|pomada/i,"Ropa y cuidado personal"],
  [/bazar|easy|plumero|regadera|escoba|tacho|repasador|pava|sandwichera|sart[eé]n|taza|moledora|adaptador|abanico|llave|lavadero|botella|masilla|mantel|alfombr|plaf[oó]n|zapatilla\b|red gatera|organizador|aire acondicionado/i,"Hogar","Compartido"],
  [/regalo/i,"Regalos"],[/bajón|bajon/i,"Bajón"],[/boliche|fiesta|joda/i,"Joda"],
- [/(delivery|pedidos ?ya|rappi).*(cosito|catito|cami)|(cosito|catito|cami).*(delivery|pedidos ?ya|rappi)/i,"Delivery","Compartido"],[/delivery|pedidos ?ya|rappi/i,"Delivery"],
- [/cosito|catito|con cami|helado/i,"Salidas","Compartido"],[/medialunas con oppel/i,"Comida del día"],
+ [/delivery|pedidos ?ya|rappi/i,"Delivery"],
+ [/cosito|catito|con cami|con mati|helado/i,"Salidas"],[/medialunas con oppel/i,"Comida del día"],
  [/merienda con|cumple|cena|juntada|cancha|f[uú]tbol/i,"Salidas"],["CS",/con [A-ZÁÉÍÓÚ]/,"Salidas"],
  [/medialuna|caf[eé]|sanguch|facturas|empanada|alfajor|chip[aá]|capuccino|tostado|agua|muffin|pizza|rotiser|flan|panader|kfc|chocolatada|pancho|papitas|mcdonald|burger|almuerzo/i,"Comida del día"],
 ];
@@ -357,7 +364,7 @@ const ico=(k,cls="ico")=>{const[e,c]=ICO[k]||["•","#7F8C8D"];return `<span cla
 // ================= estado =================
 const S={db:null,ready:false,tab:"inicio",stack:[],movs:{},subs:{},config:structuredClone(DEF_CONFIG),memo:[],hab:{items:[],saltados:[]},
   home:{tipo:"gasto",per:"mes",ref:hoyISO()},form:null,editing:null,calc:false,showAllRub:false,confirmArch:false,showArch:false,
-  tf:null,aj:null,ce:null,he:null,se:null,subsDoc:null,descs:{},pickCuenta:false};
+  tf:null,aj:null,ce:null,he:null,se:null,subsDoc:null,descs:{},pickCuenta:false,evOtro:{},evAt:{}};
 const scr=()=>S.stack[S.stack.length-1]||{name:S.tab};
 // Historial del navegador: cada pantalla abierta (y cada pestaña distinta de Inicio) es un paso.
 // El botón atrás del celular vuelve una pantalla; solo sale de la app desde Inicio.
@@ -375,11 +382,11 @@ window.addEventListener("popstate",()=>{if(NAV.skip>0){NAV.skip--;return}
 function back(){S.stack.pop();S.confirmArch=false;S.confirmBorrar=false;S.confirmVaciar=false;S.confirmElim=false;S.confirmElimSel=false;S.pickCuenta=false;render(true);window.scrollTo(0,0)}
 function suggest(desc){const k=norm(desc);if(!k)return null;
   const m=S.memo.find(x=>x[0]===k);if(m)return{rubro:m[1],persona:m[2],por:"lo que elegiste antes"};
-  for(const r of REGLAS){if(r[0]==="CS"){if(r[1].test(desc))return{rubro:r[2],persona:null,por:"regla"};continue}
+  for(const r of REGLAS){if(r[1]==="Estética"&&YO()!=="Cami")continue;if(r[0]==="CS"){if(r[1].test(desc))return{rubro:r[2],persona:null,por:"regla"};continue}
     if(r[0].test(desc))return{rubro:r[1],persona:r[2]||null,por:"regla"}}return null}
 const YO=()=>(Sync.cfg.perfil||"Mati");const OTRO=()=>YO()==="Mati"?"Cami":"Mati";const personas=()=>[YO(),OTRO(),"Compartido"];
 const personaDef=r=>COMPARTIDO_DEF.has(r)?"Compartido":YO();
-function cuentas(all){const c=S.config.cuentasV2||S.config.cuentas.map((n,i)=>({id:"c"+i,nombre:n,color:COLORES[i%COLORES.length],moneda:"ARS",incluir:true,saldoInicial:null,desde:null,archivada:false}));return all?c:c.filter(x=>!x.archivada)}
+function cuentas(all){const c=S.config.cuentasV2||(YO()==="Cami"&&!S.config.cuentasV2?["Cuenta Cami"]:S.config.cuentas).map((n,i)=>({id:"c"+i,nombre:n,color:COLORES[i%COLORES.length],moneda:"ARS",incluir:true,saldoInicial:null,desde:null,archivada:false}));return all?c:c.filter(x=>!x.archivada)}
 const cuentaPorNombre=n=>cuentas(true).find(c=>c.nombre===n);
 const dotCta=c=>`<span class="dot" style="background:${c?c.color:"#7F8C8D"}" aria-hidden="true">${esc((c?c.nombre:"?").charAt(0).toUpperCase())}</span>`;
 
@@ -565,10 +572,10 @@ function vCargar(){
    ${ed?bloqueTope(ed):""}
    ${ed?archBloque(ed):""}
   </form>`}
-function bloqueTope(ed){if(YO()!=="Mati"||!(ed.tipo==="gasto"||(ed.tipo==="ingreso"&&ed.ingTipo==="Reintegro")))return "";const nat=topeNatural(ed),act=topeDe(ed);
+function bloqueTope(ed){if(!(ed.tipo==="gasto"||(ed.tipo==="ingreso"&&ed.ingTipo==="Reintegro")))return "";const nat=topeNatural(ed),act=topeDe(ed);
   return `<div class="card" style="gap:8px;background:var(--sunk)"><b class="small">Tope</b>
    <div class="small">${act?`Cuenta en <b>${esc(TOPE_NOM[act])}</b>`:"No cuenta en ningún tope"}${ed.topeA?`<br><span class="muted">${esc(notaTope(ed))}</span>`:""}</div>
-   <div class="row"><label>Pasar a<select id="iTope"><option value="">elegí un tope</option>${Object.entries(TOPE_NOM).filter(([k])=>k!==act).map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join("")}</select></label>
+   <div class="row"><label>Pasar a<select id="iTope"><option value="">elegí un tope</option>${[...TOPES_LISTA[YO()],"eventuales"].filter(k=>k!==act).map(k=>`<option value="${k}">${esc(TOPE_NOM[k])}</option>`).join("")}</select></label>
    <button type="button" data-act="topePasar" style="align-self:end">Pasar</button></div>
    ${ed.topeA?`<button type="button" class="ghost" data-act="topeVolver">Volver a ${esc(nat?TOPE_NOM[nat]:"sin tope")}</button>`:""}
    <div class="hint">El rubro no cambia (en el registro y en la planilla sigue siendo ${esc(ed.rubro||"")}). Solo cambia en qué tope cuenta, y queda anotado quién y cuándo lo pasó.</div></div>`}
@@ -727,6 +734,16 @@ async function migrarV18(){if(YO()!=="Mati"||S.config.v18||!S.config.cuentasV2)r
     {cuota:{n:i+1,de:3,total:220350,grupo:"v18-show-"+p.toLowerCase()},nota:i===0?"Ticketek: $440.700 en 3 cuotas de $146.900; mitad Mati, mitad Cami":""})});
   for(const[pth,d]of Object.entries(docs))if(!LocalDB.raw(pth)){subMes(d.mes);await S.db.doc(pth).set(d)}
   S.config.v18=true;await guardarConfig();toast("Se cargaron los gastos de la Visa que faltaban")}catch(e){}render(false)}
+// v20 (2/11/2026): topes nuevos por perfil (proyección "Proyección Mati y Cami"); Cami: una sola cuenta "Cuenta Cami".
+let _m20=false;
+async function migrarV20(){if(_m20||S.config.v20||!S.config.cuentasV2||!Sync.cfg.perfil)return;_m20=true;try{
+  S.config.topes=structuredClone(TOPES_DEF[YO()]||TOPES_DEF.Mati);
+  if(YO()==="Cami"){const cs=cuentas(true);
+    if(cs.length===1&&cs[0].nombre==="Principal"){S.config.cuentasV2=[{...cs[0],nombre:"Cuenta Cami",seccion:"cotidiana"}];
+      if(S.hab.items.some(h=>h.cuenta==="Principal")){S.hab={...S.hab,items:S.hab.items.map(h=>h.cuenta==="Principal"?{...h,cuenta:"Cuenta Cami"}:h)};await guardarHab()}
+      for(const x of todosMovs())if(x.cuenta==="Principal")await S.db.doc(`meses/${x.mes}/movs/${x.id}`).update({cuenta:"Cuenta Cami",actualizado:Date.now()})}
+    else if(!cs.some(c=>c.nombre==="Cuenta Cami"))S.config.cuentasV2=[{id:"c20cami",nombre:"Cuenta Cami",color:"#2E86C1",moneda:"ARS",incluir:true,saldoInicial:null,desde:null,archivada:false,seccion:"cotidiana"},...cs]}
+  S.config.v20=true;await guardarConfig();render(false)}catch(e){_m20=false}}
 async function migrarV15(){if(YO()!=="Mati"||S.config.v15||!S.config.cuentasV2)return;const all=cuentas(true).slice();
   if(!all.some(c=>c.nombre==="Stocks")){const st={id:"c15stocks",nombre:"Stocks",color:"#2E7D32",moneda:"USD",incluir:true,saldoInicial:null,desde:null,archivada:false,seccion:"ahorro"};
     const f=all.findIndex(c=>c.nombre==="Fondo Viaje");all.splice(f<0?all.length:f+1,0,st)}
@@ -734,64 +751,74 @@ async function migrarV15(){if(YO()!=="Mati"||S.config.v15||!S.config.cuentasV2)r
 async function migrarV13(){if(YO()!=="Mati"||S.config.v13||!S.config.cuentasV2)return;const all=cuentas(true).slice();
   const v=all.findIndex(c=>c.nombre==="Visa BBVA");if(v<0)return;const[visa]=all.splice(v,1);const b=all.findIndex(c=>c.nombre==="BBVA");all.splice(b+1,0,visa);
   S.config.cuentasV2=all;S.config.v13=true;try{await guardarConfig()}catch{}render(false)}
-// ================= Topes (solo Mati) =================
-// Montos de la pestaña "Proyección nueva (oct-26)" de la planilla. Se cambian en Topes → Ajustar topes.
-const DEF_TOPES={comida:70000,salidas:130000,compartidas:100000,joda:20000,bajon:25000,flores:70000,floresExtra:70000,eventuales:200000,ropaTrim:270000};
-const TOPE_RUB=[["salidas","Salidas y delivery",["Salidas","Delivery"]],["comida","Comida en la calle",["Comida del día"]],["joda","Joda",["Joda"]],["bajon","Bajón",["Bajón"]],["flores","Flores",["Flores"]]];
+// ================= Topes (v20, 2/11/2026: pestaña "Proyección Mati y Cami" de la planilla) =================
+// Cada perfil tiene sus topes por mes (config/app.topes). Ya no hay tope compartido de salidas: si salen juntos, cada uno anota su mitad.
+// Eventuales es un tope de la casa: suma lo de los dos. Lo del otro llega del script (acción "eventuales"), con detalle y solo para mirar.
+const TOPES_DEF={
+ Mati:{salidas:160000,comida:70000,joda:80000,bajon:25000,ropa:100000,eventuales:200000,
+   descuentos:[{k:"salidas",monto:23019,hasta:"2027-08",motivo:"cuota del celular"}]},
+ Cami:{salidas:180000,comida:45000,joda:50000,estetica:50000,ropa:100000,eventuales:200000,descuentos:[]}};
+const TOPES_LISTA={Mati:["salidas","comida","joda","bajon","ropa"],Cami:["salidas","comida","joda","estetica","ropa"]};
+const TOPE_NOM={salidas:"Salidas y delivery",comida:"Comida en la calle",joda:"Joda",bajon:"Bajón",estetica:"Estética",ropa:"Ropa y accesorios",eventuales:"Eventuales de la casa",
+  compartidas:"Salidas compartidas (ya no existe)",flores:"Flores (ahora en Joda)",ropaTrim:"Ropa"};
+const TOPE_VIEJO={compartidas:"salidas",flores:"joda",ropaTrim:"ropa"};
 const EVENT_RUB=["Salud","Hogar","Regalos","Otros","Tecnología"];
-const topesCfg=()=>({...DEF_TOPES,...(S.config.topesMati||{})});
-// Cada gasto cuenta en un tope según su rubro y de quién es. Mati puede pasar un gasto a otro tope (x.topeA) sin cambiar el rubro:
-// el registro y la planilla siguen mostrando el rubro real; solo cambia en qué tope cuenta.
-const TOPE_NOM={salidas:"Salidas y delivery",compartidas:"Salidas y delivery compartidos",comida:"Comida en la calle",joda:"Joda",bajon:"Bajón",flores:"Flores",eventuales:"Eventuales",ropa:"Ropa y arreglos"};
-function topeNatural(x){if(x.tipo!=="gasto"&&!(x.tipo==="ingreso"&&x.ingTipo==="Reintegro"))return null;const r=x.rubro,p=x.persona;
-  if(r==="Salidas"||r==="Delivery")return p==="Mati"?"salidas":p==="Compartido"?"compartidas":null;
-  if(r==="Comida del día")return p==="Mati"?"comida":null;if(r==="Joda")return p==="Mati"?"joda":null;if(r==="Bajón")return p==="Mati"?"bajon":null;
-  if(r==="Flores")return "flores";if(EVENT_RUB.includes(r))return "eventuales";if(r==="Ropa y cuidado personal")return p==="Mati"?"ropa":null;return null}
-const topeDe=x=>(x.topeA&&x.topeA.k)||topeNatural(x);
+function topesCfg(){const d=TOPES_DEF[YO()]||TOPES_DEF.Mati;const c=S.config.topes||{};return{...d,...c,descuentos:c.descuentos||d.descuentos||[]}}
+const descuentosMes=(k,mes)=>(topesCfg().descuentos||[]).filter(x=>x.k===k&&(!x.hasta||mes<=x.hasta));
+function topeMes(k,mes){return (+topesCfg()[k]||0)-descuentosMes(k,mes).reduce((a,x)=>a+(+x.monto||0),0)}
+// Cada gasto cuenta en un tope según su rubro. Lo de "Compartido" cuenta como propio; lo cargado a nombre del otro no cuenta.
+// Se puede pasar un gasto a otro tope (x.topeA) sin cambiar el rubro: el registro y la planilla siguen mostrando el rubro real.
+function topeNatural(x){if(x.tipo!=="gasto"&&!(x.tipo==="ingreso"&&x.ingTipo==="Reintegro"))return null;const r=x.rubro,L=TOPES_LISTA[YO()]||[];
+  if(EVENT_RUB.includes(r))return "eventuales";if(x.persona===OTRO())return null;
+  if(r==="Salidas"||r==="Delivery")return "salidas";if(r==="Comida del día")return "comida";if(r==="Joda"||r==="Flores")return "joda";
+  if(r==="Bajón")return L.includes("bajon")?"bajon":null;if(r==="Estética")return L.includes("estetica")?"estetica":"ropa";
+  if(r==="Ropa y cuidado personal")return "ropa";return null}
+const topeDe=x=>{const k=x.topeA&&x.topeA.k;return k?(TOPE_VIEJO[k]||k):topeNatural(x)};
 const movsTope=(xs,k)=>xs.filter(x=>!x.archivado&&topeDe(x)===k).sort((a,b)=>b.fecha.localeCompare(a.fecha));
-const sumTope=(xs,k)=>movsTope(xs,k).reduce((a,x)=>a+(x.tipo==="ingreso"?-x.monto:x.monto),0);
+const sumX=xs=>xs.reduce((a,x)=>a+(x.tipo==="ingreso"?-x.monto:x.monto),0);
+const sumTope=(xs,k)=>sumX(movsTope(xs,k));
 const notaTope=x=>x.topeA?`Cuenta en ${TOPE_NOM[x.topeA.k]||x.topeA.k} · pasado desde ${x.topeA.desde?TOPE_NOM[x.topeA.desde]||x.topeA.desde:"ningún tope"} por ${x.topeA.por} el ${fCorta(x.topeA.fecha)}`:"";
-function gastoEn(xs,rubros,soloMati,pers){let s=0;for(const x of xs){if(x.archivado||!rubros.includes(x.rubro))continue;if(soloMati&&x.persona!=="Mati")continue;if(pers&&x.persona!==pers)continue;
-  if(x.tipo==="gasto")s+=x.monto;else if(x.tipo==="ingreso"&&x.ingTipo==="Reintegro")s-=x.monto}return s}
+// Eventuales de la casa: lo propio + lo del otro (del script). Lo del otro se ve pero no se edita.
+function evMes(mes,soloOtro){const own=soloOtro?[]:movsTope(movsDe(mes),"eventuales");
+  const ot=(S.evOtro[mes]||[]).filter(x=>!x.archivado&&!x.borrado&&!x.eliminado&&topeDe(x)==="eventuales").map(x=>({...x,_otro:true}));
+  return [...own,...ot].sort((a,b)=>b.fecha.localeCompare(a.fecha))}
+function otroRow(x){const nt=notaTope(x);return `<div class="mov" style="cursor:default">${ico(x.rubro)}<div class="d"><div>${esc(x.desc||x.rubro)}</div><div class="small muted">${[fCorta(x.fecha),x.rubro,"cargado por "+(x.de||OTRO())].map(esc).join(" · ")}</div>${nt?`<div class="tmeta">↪ ${esc(nt)}</div>`:""}</div><div class="m">${x.tipo==="ingreso"?"−":""}${esc(fmt(x.monto))}</div></div>`}
+function evEstado(mes){if(S.evSinScript)return `Lo de ${OTRO()} todavía no se ve: falta actualizar el script de la planilla.`;
+  const t=S.evAt[mes];if(!t)return `Lo de ${OTRO()} se trae de la planilla cuando hay conexión.`;
+  const m=Math.round((Date.now()-t)/60000);return `Lo de ${OTRO()}: actualizado ${m<1?"recién":m<60?`hace ${m} min`:`hace ${Math.round(m/60)} h`}.`}
 function barra(g,t){const r=t>0?g/t:(g>0?2:0);const c=r>1?"crit":r>.8?"warn":"";return `<div class="bar" role="img" aria-label="${Math.round(r*100)}% del tope"><i class="${c}" style="width:${Math.min(r,1)*100}%"></i></div>`}
 // pide meses que la pantalla necesita, fuera del render (evita llamadas en cadena)
 function needMeses(ms){const f=ms.filter(m=>!S.subs[m]);if(f.length)setTimeout(()=>f.forEach(subMes),0)}
-function trimestre(m){const y=+m.slice(0,4),mm=+m.slice(5);const q0=Math.floor((mm-1)/3)*3+1;return [0,1,2].map(i=>`${y}-${pad(q0+i)}`)}
 function vTopes(){
-  if(YO()!=="Mati")return `<header class="top"><h1>Topes</h1></header><div class="card state">Los topes son solo para Mati.</div>`;
   const T=topesCfg(),hoy=hoyISO(),mes=mesDe(hoy),lu=lunesISO(hoy),finS=addDias(lu,7);
-  const q=trimestre(mes);needMeses([...q,mesDe(lu)]);
+  needMeses([mes,mesDe(lu)]);setTimeout(()=>Sync.eventuales(mes),0);
   const xsMes=movsDe(mes),xsSem=[...new Set([mes,mesDe(lu)])].flatMap(movsDe).filter(x=>x.fecha>=lu&&x.fecha<finS&&x.fecha<=hoy);
   const ult=new Date(+mes.slice(0,4),+mes.slice(5),0).getDate(),dRest=ult-(+hoy.slice(8))+1,semRest=Math.max(1,dRest/7);
-  const linea=(g,tope,semana)=>{const q=tope-g;return `<div class="tline"><span>${q>=0?`Te quedan <b>${esc(fmt(q))}</b> · ≈ ${esc(fmt(q/semRest))} por semana`:`<b style="color:var(--crit)">Te pasaste ${esc(fmt(-q))}</b>`}</span>${semana!=null?`<span>Esta semana ${esc(fmt(semana))}</span>`:""}</div>`};
+  const linea=(g,tope,semana)=>{const q=tope-g;return `<div class="tline"><span>${q>=0?`Te quedan <b>${esc(fmt(q))}</b> · ≈ ${esc(fmt(q/semRest))} por semana`:`<b style="color:var(--crit)">Se pasó ${esc(fmt(-q))}</b>`}</span>${semana!=null?`<span>Esta semana ${esc(fmt(semana))}</span>`:""}</div>`};
   const fila=(nom,g,tope,semana,extra,k)=>`<button type="button" class="trow" data-go="tope" data-k="${k}" aria-label="Ver los gastos de ${esc(nom)}"><div class="h"><span>${esc(nom)} ›</span><span>${esc(fmt(g))} / ${esc(fmt(tope))}</span></div>${barra(g,tope)}${linea(g,tope,semana)}${extra||""}</button>`;
-  const R=TOPE_RUB.map(([k,nom])=>({k,nom,g:sumTope(xsMes,k),s:sumTope(xsSem,k),t:T[k]}));
+  const R=TOPES_LISTA[YO()].map(k=>({k,nom:TOPE_NOM[k],g:sumTope(xsMes,k),s:sumTope(xsSem,k),t:topeMes(k,mes)}));
   const sal=R.find(r=>r.k==="salidas"),com=R.find(r=>r.k==="comida");const qSal=sal.t-sal.g+com.t-com.g;
-  const ev=sumTope(xsMes,"eventuales");
-  const cg=sumTope(xsMes,"compartidas"),cs=sumTope(xsSem,"compartidas");
-  const ropa=sumTope(q.flatMap(movsDe),"ropa");const qMesesRest=q.filter(m=>m>=mes).length;
+  const extra=k=>{const ds=descuentosMes(k,mes);const o=[];
+    if(ds.length)o.push(`${fmt(T[k])} menos ${ds.map(d=>`${fmt(d.monto)} de ${d.motivo}${d.hasta?` (hasta ${nombreMes(d.hasta).toLowerCase()})`:""}`).join(" y ")}`);
+    if(k==="joda"&&YO()==="Mati")o.push("Incluye flores.");if(k==="ropa")o.push(YO()==="Mati"?"Ropa, accesorios, arreglos y cuidado personal.":"Ropa, accesorios y arreglos.");
+    return o.length?`<div class="small muted">${esc(o.join(" "))}</div>`:""};
+  const ev=evMes(mes),evYo=sumX(ev.filter(x=>!x._otro)),evOt=sumX(ev.filter(x=>x._otro)),evT=topeMes("eventuales",mes);
   return `<header class="top"><h1>Topes de ${esc(nombreMes(mes).split(" ")[0])}</h1></header>
   <div class="card"><h3>Para salir</h3><span class="small muted">Salidas + comida en la calle, lo que queda del mes</span>
    <div class="big num" style="color:${qSal>=0?"var(--fg)":"var(--crit)"}">${esc(fmt(qSal))}</div>
    <div class="tline"><span>≈ <b>${esc(fmt(Math.max(qSal,0)/semRest))}</b> por semana · quedan ${dRest} día${dRest>1?"s":""}</span><span>Esta semana ${esc(fmt(sal.s+com.s))}</span></div></div>
-  <div class="card"><h3>Tus gastos del mes</h3>
-   ${R.filter(r=>r.k!=="flores").map(r=>fila(r.nom,r.g,r.t,r.s,"",r.k)).join("")}
-   ${(()=>{const f=R.find(r=>r.k==="flores");return fila("Flores",f.g,f.t,null,`<div class="small muted">Mínimo ${esc(fmt(T.flores))}. El 26, la revisión te dice si alcanza para sumar ${esc(fmt(T.floresExtra))} más.</div>`,"flores")})()}</div>
-  <div class="card"><h3>Compartido con Cami</h3>${fila("Salidas y delivery compartidos",cg,T.compartidas,cs,"","compartidas")}</div>
-  <div class="card"><h3>Eventuales</h3>${fila("Salud no fija, hogar, regalos, otros",ev,T.eventuales,null,`<div class="small muted">Fondo para imprevistos. Antes de un regalo, mirá cuánto queda. Suma lo que cargás vos (lo de Cami no se ve en esta app).</div>`,"eventuales")}</div>
-  <div class="card"><h3>Ropa · trimestre ${esc(nombreMes(q[0]).split(" ")[0].slice(0,3).toLowerCase())}–${esc(nombreMes(q[2]).split(" ")[0].slice(0,3).toLowerCase())}</h3>
-   <button type="button" class="trow" data-go="tope" data-k="ropa" aria-label="Ver los gastos de ropa"><div class="h"><span>Ropa y arreglos ›</span><span>${esc(fmt(ropa))} / ${esc(fmt(T.ropaTrim))}</span></div>${barra(ropa,T.ropaTrim)}
-   <div class="tline"><span>${T.ropaTrim-ropa>=0?`Te quedan <b>${esc(fmt(T.ropaTrim-ropa))}</b> en ${qMesesRest} mes${qMesesRest>1?"es":""}`:`<b style="color:var(--crit)">Te pasaste ${esc(fmt(ropa-T.ropaTrim))}</b>`}</span></div>
-   <div class="small muted">Lo que sobre del trimestre puede ir a flores.</div></button></div>
+  <div class="card"><h3>Tus gastos del mes</h3>${R.map(r=>fila(r.nom,r.g,r.t,r.s,extra(r.k),r.k)).join("")}</div>
+  <div class="card"><h3>Eventuales de la casa</h3>${fila("Salud no fija, hogar, regalos, tecnología, otros",evYo+evOt,evT,null,
+    `<div class="small muted">Tope de los dos. Vos ${esc(fmt(evYo))} · ${esc(OTRO())} ${esc(fmt(evOt))}. Antes de un regalo, mirá cuánto queda.</div><div class="small muted">${esc(evEstado(mes))}</div>`,"eventuales")}</div>
   <button type="button" data-go="ajustes">Ajustar topes</button>
-  <p class="small muted" style="margin:0">Tus topes cuentan lo que cargaste a tu nombre; las salidas y deliveries compartidos van a su propio tope. La semana va de lunes a domingo. Los montos salen de la proyección de la planilla. Tocá un tope para ver qué gastos lo forman.</p>`}
-function vTope(p){const k=p.k;const hoy=hoyISO(),mes=mesDe(hoy);const ms=k==="ropa"?trimestre(mes):[mes];needMeses(ms);
-  const xs=movsTope(ms.flatMap(movsDe),k);const tot=xs.reduce((a,x)=>a+(x.tipo==="ingreso"?-x.monto:x.monto),0);
-  const tope=k==="ropa"?topesCfg().ropaTrim:topesCfg()[k];
+  <p class="small muted" style="margin:0">Tus topes cuentan lo que cargaste a tu nombre o como compartido. Si salen juntos, cada uno anota su mitad en su app. La semana va de lunes a domingo. Los montos salen de la proyección de la planilla. Tocá un tope para ver qué gastos lo forman.</p>`}
+function vTope(p){const k=p.k;const hoy=hoyISO(),mes=mesDe(hoy);needMeses([mes]);
+  const xs=k==="eventuales"?evMes(mes):movsTope(movsDe(mes),k);const tot=sumX(xs);const tope=topeMes(k,mes);
   return `<header class="top"><button type="button" class="back" data-back aria-label="Volver">←</button><h2 style="flex:1">${esc(TOPE_NOM[k]||k)}</h2></header>
-  <div class="balance"><span>${k==="ropa"?"En el trimestre":"En "+esc(nombreMes(mes).split(" ")[0].toLowerCase())}</span><b class="num">${esc(fmt(tot))}</b>${tope!=null?`<span class="small muted" style="text-transform:none;letter-spacing:0">de ${esc(fmt(tope))}</span>`:""}</div>
-  <div class="card" style="padding-block:6px">${xs.length?xs.map(x=>movRow(x,true)).join(""):`<div class="state">Todavía no hay gastos en este tope.</div>`}</div>
-  <p class="small muted" style="margin:0">Tocá un gasto para abrirlo. Desde ahí lo podés pasar a otro tope (por ejemplo, a Ropa si este mes no la usás): el rubro no cambia, solo en qué tope cuenta.</p>`}
+  <div class="balance"><span>En ${esc(nombreMes(mes).split(" ")[0].toLowerCase())}</span><b class="num">${esc(fmt(tot))}</b><span class="small muted" style="text-transform:none;letter-spacing:0">de ${esc(fmt(tope))}</span></div>
+  <div class="card" style="padding-block:6px">${xs.length?xs.map(x=>x._otro?otroRow(x):movRow(x,true)).join(""):`<div class="state">Todavía no hay gastos en este tope.</div>`}</div>
+  ${k==="eventuales"?`<p class="small muted" style="margin:0">${esc(evEstado(mes))} Los gastos de ${esc(OTRO())} se ven pero solo los puede cambiar quien los cargó.</p>`:""}
+  <p class="small muted" style="margin:0">Tocá un gasto tuyo para abrirlo. Desde ahí lo podés pasar a otro tope: el rubro no cambia, solo en qué tope cuenta.</p>`}
 
 // ================= Más, pagos habituales, ajustes =================
 function vMas(){
@@ -872,14 +899,13 @@ function vHabEdit(p){const h=S.he||(S.he=p.nuevo?{id:"h"+uid(),desc:"",monto:"",
   <label>Cuenta<select id="hCta">${cuentas().map(c=>`<option ${c.nombre===h.cuenta?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
   <button class="primary" type="submit">Guardar</button>
   ${h._nuevo?"":`<button type="button" class="${h.activo?"danger":""}" data-act="habToggle">${h.activo?"Desactivar":"Activar"}</button>`}</form>`}
-function vAjustes(){const T=topesCfg();const campo=(id,tt,v)=>`<label>${tt}<input id="${id}" inputmode="decimal" value="${v}"></label>`;
+function vAjustes(){const T=topesCfg();const campo=(id,tt,v)=>`<label>${tt}<input id="${id}" inputmode="decimal" value="${v??""}"></label>`;
+  const ks=[...TOPES_LISTA[YO()],"eventuales"];
   return `<header class="top"><button type="button" class="back" data-back aria-label="Volver">←</button><h2 style="flex:1">Ajustar topes</h2></header>
-  <form class="card" id="fAj"><p class="small muted" style="margin:0">Montos por mes, en pesos. Solo para Mati.</p>
-   <div class="row">${campo("tSalidas","Salidas",T.salidas)}${campo("tComida","Comida en la calle",T.comida)}</div>
-   <div class="row">${campo("tComp","Salidas y delivery compartidos",T.compartidas)}</div>
-   <div class="row">${campo("tJoda","Joda",T.joda)}${campo("tBajon","Bajón",T.bajon)}</div>
-   <div class="row">${campo("tFlores","Flores (mínimo)",T.flores)}${campo("tFloresX","Flores extra si alcanza",T.floresExtra)}</div>
-   <div class="row">${campo("tEvent","Eventuales (fondo del mes)",T.eventuales)}${campo("tRopa","Ropa por trimestre",T.ropaTrim)}</div>
+  <form class="card" id="fAj"><p class="small muted" style="margin:0">Montos por mes, en pesos. Son los tuyos (${esc(YO())}).</p>
+   ${ks.map(k=>campo("tp_"+k,TOPE_NOM[k]+(k==="eventuales"?" (de los dos)":""),T[k])).join("")}
+   <div class="hint">Eventuales es el mismo tope para los dos: si lo cambiás, que ${esc(OTRO())} lo cambie también.</div>
+   ${(T.descuentos||[]).map((d,i)=>`<div class="row">${campo("td_m"+i,`Descuento a ${TOPE_NOM[d.k]} (${d.motivo})`,d.monto)}<label>Hasta (mes incluido)<input id="td_h${i}" type="month" value="${esc(d.hasta||"")}"></label></div>`).join("")}
    <button class="primary" type="submit">Guardar topes</button></form>`}
 
 // ================= sugerencias de descripción =================
@@ -1128,8 +1154,10 @@ $("#view").addEventListener("submit",async e=>{e.preventDefault();const id=e.tar
   if(id==="fHab"){const h=S.he;h.desc=g("hDesc").value.trim();h.monto=evalMonto(g("hMonto").value);h.dia=Math.min(31,Math.max(1,+g("hDia").value||1));h.frec=g("hFrec").value;h.dsem=+g("hDsem").value;h.rubro=g("hRubro").value;h.persona=g("hPers").value;h.cuenta=g("hCta").value;
     if(!h.desc||!(h.monto>0))return toast("Poné descripción y monto.");const{_nuevo,...l}=h;S.hab.items=_nuevo?[...S.hab.items,l]:S.hab.items.map(x=>x.id===h.id?l:x);
     try{await guardarHab();toast("Guardado")}catch{return}S.he=null;return back()}
-  if(id==="fAj"){const n=i=>{const v=evalMonto(g(i).value);return isFinite(v)&&v>=0?v:null};const o={salidas:n("tSalidas"),compartidas:n("tComp"),comida:n("tComida"),joda:n("tJoda"),bajon:n("tBajon"),flores:n("tFlores"),floresExtra:n("tFloresX"),eventuales:n("tEvent"),ropaTrim:n("tRopa")};
-    if(Object.values(o).some(v=>v==null))return toast("Revisá los montos.");S.config.topesMati=o;try{await guardarConfig();toast("Topes guardados")}catch{return}return back()}
+  if(id==="fAj"){const n=i=>{const el=g(i);if(!el)return null;const v=evalMonto(el.value);return isFinite(v)&&v>=0?v:null};const T=topesCfg();const o={};
+    for(const k of [...TOPES_LISTA[YO()],"eventuales"]){const v=n("tp_"+k);if(v==null)return toast("Revisá los montos.");o[k]=v}
+    o.descuentos=(T.descuentos||[]).map((d,i)=>({...d,monto:n("td_m"+i)??d.monto,hasta:(g("td_h"+i)||{}).value||d.hasta}));
+    S.config.topes={...(S.config.topes||{}),...o};try{await guardarConfig();toast("Topes guardados")}catch{return}return back()}
 });
 // transferencias y ajustes: vista simple con archivar
 function vMovSimple(){const x=S.editing;if(!x)return "";
@@ -1141,14 +1169,15 @@ function vMovSimple(){const x=S.editing;if(!x)return "";
   try{S.db=await LocalDB.open()}catch(e){$("#view").innerHTML=`<div class="card state">No se pudo abrir el almacenamiento del celu (${esc(e.message||e)}). Revisá que el navegador no esté en modo incógnito.</div>`;return}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
   await Sync.load();
+  try{const ev=await LocalDB.meta("evOtro");if(ev){S.evOtro=ev.docs||{};S.evAt=ev.at||{}}}catch{}
   const db=S.db;
-  db.doc("config/app").onSnapshot(s=>{if(s.exists){const d=s.data();S.config={...structuredClone(DEF_CONFIG),...structuredClone(d),params:{...DEF_CONFIG.params,...(d.params||{})}};ensureSubs()}render(false)});
+  db.doc("config/app").onSnapshot(s=>{if(s.exists){const d=s.data();S.config={...structuredClone(DEF_CONFIG),...structuredClone(d),params:{...DEF_CONFIG.params,...(d.params||{})}};ensureSubs();if(!S.config.v20)setTimeout(migrarV20,1500)}render(false)});
   db.doc("config/memo").onSnapshot(s=>{if(s.exists)S.memo=(s.data().items||[]).map(x=>[x.k,x.r,x.p])});
   db.doc("config/descs").onSnapshot(s=>{if(s.exists)S.descs=structuredClone(s.data().items||{})});
   db.doc("config/suscripciones").onSnapshot(s=>{if(s.exists)S.subsDoc={items:structuredClone(s.data().items||[]),v10:!!s.data().v10};render(false)});
   db.doc("config/habituales").onSnapshot(s=>{if(s.exists){const d=s.data();S.hab={items:structuredClone(d.items||[]),saltados:[...(d.saltados||[])],v10:!!d.v10}}render(false)});
   try{history.replaceState({d:0},"")}catch{}
-  setTimeout(migrarV10,2500);setTimeout(migrarV10,20000);setTimeout(migrarV12,4000);setTimeout(migrarV12,25000);setTimeout(migrarV13,6000);setTimeout(migrarV13,28000);setTimeout(migrarV14,8000);setTimeout(migrarV14,30000);setTimeout(migrarV15,10000);setTimeout(migrarV15,32000);setTimeout(migrarV16,12000);setTimeout(migrarV16,34000);setTimeout(migrarV18,14000);setTimeout(migrarV18,36000);
+  setTimeout(migrarV10,2500);setTimeout(migrarV10,20000);setTimeout(migrarV12,4000);setTimeout(migrarV12,25000);setTimeout(migrarV13,6000);setTimeout(migrarV13,28000);setTimeout(migrarV14,8000);setTimeout(migrarV14,30000);setTimeout(migrarV15,10000);setTimeout(migrarV15,32000);setTimeout(migrarV16,12000);setTimeout(migrarV16,34000);setTimeout(migrarV18,14000);setTimeout(migrarV18,36000);setTimeout(migrarV20,5000);setTimeout(migrarV20,40000);
   ensureSubs();S.ready=true;render(true);
   Sync.start();
 })();
