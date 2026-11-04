@@ -680,7 +680,7 @@ function vAjuste(p){const c=cuentaPorNombre(p.c);const s=saldos()[p.c];
   <button class="primary" type="submit">Ajustar</button></form>`}
 
 // ================= corrección de listas (una sola vez, v10) =================
-async function migrarV10(){if(YO()!=="Mati")return;try{const hoy=hoyISO();
+async function migrarV10(){if(Sync.cfg.perfil!=="Mati")return;try{const hoy=hoyISO();
   if(S.hab.items.length&&!S.hab.v10){const it=S.hab.items.map(h=>{
       if(["h5","h12","h13"].includes(h.id))return{...h,activo:false};
       if(h.id==="h16")return{...h,frec:"semanal",dsem:5,monto:40000,desc:"Terapia"};
@@ -699,7 +699,7 @@ async function migrarV10(){if(YO()!=="Mati")return;try{const hoy=hoyISO();
 // BBVA = caja de ahorro (tiene que coincidir con el home banking). Visa BBVA = lo que se debe de la tarjeta (negativo).
 // Pagar el resumen = transferencia BBVA → Visa BBVA. Saldos tomados del home banking del 8/10 (USD al dólar del resumen 1/10: 1.517).
 let _m12=false;
-async function migrarV12(){if(_m12||YO()!=="Mati"||S.config.v12||!S.config.cuentasV2||S.movs["2026-10"]===undefined)return;_m12=true;try{
+async function migrarV12(){if(_m12||Sync.cfg.perfil!=="Mati"||S.config.v12||!S.config.cuentasV2||S.movs["2026-10"]===undefined)return;_m12=true;try{
   const cs=cuentas(true);let all=cs.map(c=>c.nombre==="BBVA"?{...c,saldoInicial:376619.78,desde:"2026-10-08"}:c);
   if(!cs.some(c=>c.nombre==="Visa BBVA"))all.push({id:"c12",nombre:"Visa BBVA",color:"#1F4E9C",moneda:"ARS",incluir:true,saldoInicial:-621601.86,desde:"2026-10-08",archivada:false});
   S.config.cuentasV2=all;S.config.v12=true;await guardarConfig();
@@ -712,15 +712,15 @@ async function migrarV12(){if(_m12||YO()!=="Mati"||S.config.v12||!S.config.cuent
   for(const[id,f,c,mo,d,r,p,hab] of add){if((S.movs["2026-10"]||[]).some(x=>x.id===id))continue;
     await S.db.doc(`meses/2026-10/movs/${id}`).set({tipo:"gasto",fecha:f,mes:"2026-10",cuenta:c,moneda:"ARS",monto:mo,desc:d,rubro:r,persona:p,grupo:RUBROS[r],archivado:false,origen:"app",nota:"Cargado por Claude desde el home banking",compartida:null,...(hab?{habitual:hab}:{}),creado:Date.now(),actualizado:Date.now()})}
   toast("Listo: la tarjeta ahora es la cuenta Visa BBVA");render(false)}catch(e){_m12=false}}
-async function migrarV14(){if(YO()!=="Mati"||S.config.v14||!S.config.cuentasV2)return;
+async function migrarV14(){if(Sync.cfg.perfil!=="Mati"||S.config.v14||!S.config.cuentasV2)return;
   const A=["Fondo Viaje"],O=["Mercadopago","Bru","Lemon","Dukas","Dukas debit"];
   S.config.cuentasV2=cuentas(true).map(c=>({...c,seccion:c.seccion||(A.includes(c.nombre)?"ahorro":O.includes(c.nombre)?"otros":"cotidiana")}));
   S.config.v14=true;try{await guardarConfig()}catch{}render(false)}
-async function migrarV16(){if(YO()!=="Mati"||S.config.v16||!S.config.cuentasV2)return;
+async function migrarV16(){if(Sync.cfg.perfil!=="Mati"||S.config.v16||!S.config.cuentasV2)return;
   S.config.cuentasV2=cuentas(true).map(c=>c.nombre==="Fondo Viaje"&&(c.moneda||"ARS")==="ARS"?{...c,moneda:"USD",saldoInicialARS:c.saldoInicial,saldoInicial:null,desde:hoyISO()}:c);
   S.config.v16=true;try{await guardarConfig()}catch{}render(false)}
 // v18 (19/10/2026): rubro Delivery, gastos que faltaban de la Visa (resumen al 18/10) y entradas del show en 3 cuotas mitad y mitad.
-async function migrarV18(){if(YO()!=="Mati"||S.config.v18||!S.config.cuentasV2)return;try{const now=Date.now();
+async function migrarV18(){if(Sync.cfg.perfil!=="Mati"||S.config.v18||!S.config.cuentasV2)return;try{const now=Date.now();
   const d1=LocalDB.raw("meses/2026-10/movs/mve2vz40njpkvpiv");
   if(d1&&d1.rubro==="Salidas")await S.db.doc("meses/2026-10/movs/mve2vz40njpkvpiv").set({...d1,rubro:"Delivery",grupo:"Discrecionales",actualizado:now});
   if(S.memo.some(x=>/delivery|pedidos ?ya|rappi/.test(x[0])&&x[1]!=="Delivery")){S.memo=S.memo.map(x=>/delivery|pedidos ?ya|rappi/.test(x[0])?[x[0],"Delivery",x[2]]:x);
@@ -744,11 +744,11 @@ async function migrarV20(){if(_m20||S.config.v20||!S.config.cuentasV2||!Sync.cfg
       for(const x of todosMovs())if(x.cuenta==="Principal")await S.db.doc(`meses/${x.mes}/movs/${x.id}`).update({cuenta:"Cuenta Cami",actualizado:Date.now()})}
     else if(!cs.some(c=>c.nombre==="Cuenta Cami"))S.config.cuentasV2=[{id:"c20cami",nombre:"Cuenta Cami",color:"#2E86C1",moneda:"ARS",incluir:true,saldoInicial:null,desde:null,archivada:false,seccion:"cotidiana"},...cs]}
   S.config.v20=true;await guardarConfig();render(false)}catch(e){_m20=false}}
-async function migrarV15(){if(YO()!=="Mati"||S.config.v15||!S.config.cuentasV2)return;const all=cuentas(true).slice();
+async function migrarV15(){if(Sync.cfg.perfil!=="Mati"||S.config.v15||!S.config.cuentasV2)return;const all=cuentas(true).slice();
   if(!all.some(c=>c.nombre==="Stocks")){const st={id:"c15stocks",nombre:"Stocks",color:"#2E7D32",moneda:"USD",incluir:true,saldoInicial:null,desde:null,archivada:false,seccion:"ahorro"};
     const f=all.findIndex(c=>c.nombre==="Fondo Viaje");all.splice(f<0?all.length:f+1,0,st)}
   S.config.cuentasV2=all;S.config.v15=true;try{await guardarConfig()}catch{}render(false)}
-async function migrarV13(){if(YO()!=="Mati"||S.config.v13||!S.config.cuentasV2)return;const all=cuentas(true).slice();
+async function migrarV13(){if(Sync.cfg.perfil!=="Mati"||S.config.v13||!S.config.cuentasV2)return;const all=cuentas(true).slice();
   const v=all.findIndex(c=>c.nombre==="Visa BBVA");if(v<0)return;const[visa]=all.splice(v,1);const b=all.findIndex(c=>c.nombre==="BBVA");all.splice(b+1,0,visa);
   S.config.cuentasV2=all;S.config.v13=true;try{await guardarConfig()}catch{}render(false)}
 // ================= Topes (v20, 2/11/2026: pestaña "Proyección Mati y Cami" de la planilla) =================
@@ -810,8 +810,8 @@ function vTopes(){
   <div class="card"><h3>Tus gastos del mes</h3>${R.map(r=>fila(r.nom,r.g,r.t,r.s,extra(r.k),r.k)).join("")}</div>
   <div class="card"><h3>Eventuales de la casa</h3>${fila("Salud no fija, hogar, regalos, tecnología, otros",evYo+evOt,evT,null,
     `<div class="small muted">Tope de los dos. Vos ${esc(fmt(evYo))} · ${esc(OTRO())} ${esc(fmt(evOt))}. Antes de un regalo, mirá cuánto queda.</div><div class="small muted">${esc(evEstado(mes))}</div>`,"eventuales")}</div>
-  <button type="button" data-go="ajustes">Ajustar topes</button>
-  <p class="small muted" style="margin:0">Tus topes cuentan lo que cargaste a tu nombre o como compartido. Si salen juntos, cada uno anota su mitad en su app. La semana va de lunes a domingo. Los montos salen de la proyección de la planilla. Tocá un tope para ver qué gastos lo forman.</p>`}
+  <button type="button" data-go="origenTopes">De dónde salen tus topes</button>
+  <p class="small muted" style="margin:0">Tus topes cuentan lo que cargaste a tu nombre o como compartido. Si salen juntos, cada uno anota su mitad en su app. La semana va de lunes a domingo. Los topes salen de la proyección de la planilla y no se cambian desde la app: si hace falta, se revisan con Claude en el chat del proyecto. Tocá un tope para ver qué gastos lo forman.</p>`}
 function vTope(p){const k=p.k;const hoy=hoyISO(),mes=mesDe(hoy);needMeses([mes]);
   const xs=k==="eventuales"?evMes(mes):movsTope(movsDe(mes),k);const tot=sumX(xs);const tope=topeMes(k,mes);
   return `<header class="top"><button type="button" class="back" data-back aria-label="Volver">←</button><h2 style="flex:1">${esc(TOPE_NOM[k]||k)}</h2></header>
@@ -899,14 +899,32 @@ function vHabEdit(p){const h=S.he||(S.he=p.nuevo?{id:"h"+uid(),desc:"",monto:"",
   <label>Cuenta<select id="hCta">${cuentas().map(c=>`<option ${c.nombre===h.cuenta?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
   <button class="primary" type="submit">Guardar</button>
   ${h._nuevo?"":`<button type="button" class="${h.activo?"danger":""}" data-act="habToggle">${h.activo?"Desactivar":"Activar"}</button>`}</form>`}
-function vAjustes(){const T=topesCfg();const campo=(id,tt,v)=>`<label>${tt}<input id="${id}" inputmode="decimal" value="${v??""}"></label>`;
-  const ks=[...TOPES_LISTA[YO()],"eventuales"];
-  return `<header class="top"><button type="button" class="back" data-back aria-label="Volver">←</button><h2 style="flex:1">Ajustar topes</h2></header>
-  <form class="card" id="fAj"><p class="small muted" style="margin:0">Montos por mes, en pesos. Son los tuyos (${esc(YO())}).</p>
-   ${ks.map(k=>campo("tp_"+k,TOPE_NOM[k]+(k==="eventuales"?" (de los dos)":""),T[k])).join("")}
-   <div class="hint">Eventuales es el mismo tope para los dos: si lo cambiás, que ${esc(OTRO())} lo cambie también.</div>
-   ${(T.descuentos||[]).map((d,i)=>`<div class="row">${campo("td_m"+i,`Descuento a ${TOPE_NOM[d.k]} (${d.motivo})`,d.monto)}<label>Hasta (mes incluido)<input id="td_h${i}" type="month" value="${esc(d.hasta||"")}"></label></div>`).join("")}
-   <button class="primary" type="submit">Guardar topes</button></form>`}
+// Topes de solo lectura (v21, 4/11/2026): se ve de dónde sale cada tope; no se editan desde la app (los ingresos son fijos).
+// Si cambia la proyección, Claude actualiza PROY y TOPES_DEF en una versión nueva.
+const PROY={fecha:"2/11/2026",ingresos:[["Mati","USD 2.100 × $1.600",3360000],["Cami","estimado",1600000]],generales:4015900,eventuales:200000,
+  cuotas:{Mati:[{motivo:"Cuota del celular",monto:60069,hasta:"2027-08"}],Cami:[]}};
+function vOrigenTopes(){const T=topesCfg(),D=TOPES_DEF[YO()]||TOPES_DEF.Mati,mes=mesDe(hoyISO());
+  const ing=PROY.ingresos.reduce((a,x)=>a+x[2],0),resto=ing-PROY.generales,mitad=resto/2;
+  const ks=TOPES_LISTA[YO()];const suma=ks.reduce((a,k)=>a+(+T[k]||0),0),sobra=mitad-suma;
+  const L=(a,b,cls)=>`<div class="trow"><div class="h"${cls?` style="${cls}"`:""}><span>${a}</span><span>${b}</span></div></div>`;
+  const cuotas=(PROY.cuotas[YO()]||[]).filter(c=>!c.hasta||mes<=c.hasta);
+  const desc=(T.descuentos||[]).filter(d=>!d.hasta||mes<=d.hasta);const dSum=desc.reduce((a,d)=>a+(+d.monto||0),0);
+  const cSum=cuotas.reduce((a,c)=>a+c.monto,0);const libre=sobra+dSum-cSum;
+  const distinto=[...ks,"eventuales"].some(k=>(+T[k]||0)!==(+D[k]||0));
+  return `<header class="top"><button type="button" class="back" data-back aria-label="Volver">←</button><h2 style="flex:1">De dónde salen tus topes</h2></header>
+  ${distinto?`<div class="need">Los topes guardados en esta app no coinciden con la proyección. Avisale a Claude para que los ponga en orden.</div>`:""}
+  <div class="card"><h3>Proyección de la casa</h3>
+   ${PROY.ingresos.map(x=>L(`Ingreso ${esc(x[0])} <small class="muted">(${esc(x[1])})</small>`,esc(fmt(x[2])))).join("")}
+   ${L("Menos gastos generales","−"+esc(fmt(PROY.generales)))}
+   ${L("<b>Resto para ocio</b>",`<b>${esc(fmt(resto))}</b>`)}
+   <div class="small muted">Los gastos generales incluyen el súper, los fijos y los eventuales de la casa (${esc(fmt(PROY.eventuales))}, de los dos).</div></div>
+  <div class="card"><h3>Tu mitad (${esc(YO())})</h3>
+   ${L("<b>Mitad del resto</b>",`<b>${esc(fmt(mitad))}</b>`)}
+   ${ks.map(k=>L(esc(TOPE_NOM[k]),"−"+esc(fmt(+T[k]||0)))).join("")}
+   ${L("<b>Sobrante</b>",`<b>${esc(fmt(sobra))}</b>`)}
+   ${cuotas.map(c=>`<div class="small muted">${esc(c.motivo)} ${esc(fmt(c.monto))} por mes${c.hasta?` hasta ${esc(nombreMes(c.hasta).toLowerCase())}`:""}: la cubren el sobrante${desc.length?` y ${desc.map(d=>`${fmt(d.monto)} de ${(TOPE_NOM[d.k]||d.k).toLowerCase()}`).join(" y ")}`:""}.</div>`).join("")}
+   ${cuotas.length?L("<b>Queda libre</b>",`<b>${esc(fmt(libre))}</b>`):""}</div>
+  <p class="small muted" style="margin:0">Proyección del ${esc(PROY.fecha)} (pestaña "Proyección Mati y Cami"). Los topes no se cambian desde la app: como los ingresos son fijos, subir uno implica bajar otro, y eso se decide con Claude en el chat del proyecto. Para un gasto puntual podés pasarlo a otro tope desde el gasto.</p>`}
 
 // ================= sugerencias de descripción =================
 // Base: lo que cada uno escribió en la planilla (ago-2025 a sep-2026) + lo que se va cargando en la app (config/descs).
@@ -1025,7 +1043,7 @@ function render(full){if(!S.ready)return;
   const a=document.activeElement;if(!full&&a&&a.id&&/^(i|c|t|a|h|p|s)[A-Z]/.test(a.id)&&a.tagName!=="BUTTON")return;
   if(scr().name==="cargar"&&!full)leerForm();
   S._sl=null;const s=scr();
-  const V={tope:vTope,inicio:vInicio,cuentas:vCuentas,topes:vTopes,mas:vMas,cargar:vCargar,lista:vLista,cuenta:vCuenta,cuentaEdit:vCuentaEdit,transfer:vTransfer,ajuste:vAjuste,habituales:vHabituales,habEdit:vHabEdit,ajustes:vAjustes,pagos:vPagos,actividad:vActividad,movSimple:vMovSimple,papelera:vPapelera,papelItem:vPapelItem,subs:vSubs,subEdit:vSubEdit,sync:vSync};
+  const V={tope:vTope,inicio:vInicio,cuentas:vCuentas,topes:vTopes,mas:vMas,cargar:vCargar,lista:vLista,cuenta:vCuenta,cuentaEdit:vCuentaEdit,transfer:vTransfer,ajuste:vAjuste,habituales:vHabituales,habEdit:vHabEdit,origenTopes:vOrigenTopes,pagos:vPagos,actividad:vActividad,movSimple:vMovSimple,papelera:vPapelera,papelItem:vPapelItem,subs:vSubs,subEdit:vSubEdit,sync:vSync};
   $("#view").innerHTML=(V[s.name]||vInicio)(s);
   $("#fab").hidden=!["inicio","cuentas","topes","pagos"].includes(s.name);
   document.querySelectorAll("nav.tabs button").forEach(b=>{b.setAttribute("aria-current",b.dataset.tab===S.tab?"page":"false");if(b.dataset.tab==="pagos")b.hidden=YO()!=="Mati"});navSync()}
@@ -1154,10 +1172,6 @@ $("#view").addEventListener("submit",async e=>{e.preventDefault();const id=e.tar
   if(id==="fHab"){const h=S.he;h.desc=g("hDesc").value.trim();h.monto=evalMonto(g("hMonto").value);h.dia=Math.min(31,Math.max(1,+g("hDia").value||1));h.frec=g("hFrec").value;h.dsem=+g("hDsem").value;h.rubro=g("hRubro").value;h.persona=g("hPers").value;h.cuenta=g("hCta").value;
     if(!h.desc||!(h.monto>0))return toast("Poné descripción y monto.");const{_nuevo,...l}=h;S.hab.items=_nuevo?[...S.hab.items,l]:S.hab.items.map(x=>x.id===h.id?l:x);
     try{await guardarHab();toast("Guardado")}catch{return}S.he=null;return back()}
-  if(id==="fAj"){const n=i=>{const el=g(i);if(!el)return null;const v=evalMonto(el.value);return isFinite(v)&&v>=0?v:null};const T=topesCfg();const o={};
-    for(const k of [...TOPES_LISTA[YO()],"eventuales"]){const v=n("tp_"+k);if(v==null)return toast("Revisá los montos.");o[k]=v}
-    o.descuentos=(T.descuentos||[]).map((d,i)=>({...d,monto:n("td_m"+i)??d.monto,hasta:(g("td_h"+i)||{}).value||d.hasta}));
-    S.config.topes={...(S.config.topes||{}),...o};try{await guardarConfig();toast("Topes guardados")}catch{return}return back()}
 });
 // transferencias y ajustes: vista simple con archivar
 function vMovSimple(){const x=S.editing;if(!x)return "";
