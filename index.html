@@ -763,6 +763,13 @@ async function migrarV20(){if(_m20||S.config.v20||!S.config.cuentasV2||!Sync.cfg
       for(const x of todosMovs())if(x.cuenta==="Principal")await S.db.doc(`meses/${x.mes}/movs/${x.id}`).update({cuenta:"Cuenta Cami",actualizado:Date.now()})}
     else if(!cs.some(c=>c.nombre==="Cuenta Cami"))S.config.cuentasV2=[{id:"c20cami",nombre:"Cuenta Cami",color:"#2E86C1",moneda:"ARS",incluir:true,saldoInicial:null,desde:null,archivada:false,seccion:"cotidiana"},...cs]}
   S.config.v20=true;await guardarConfig();render(false)}catch(e){_m20=false}}
+// v23 (26/11/2026): la cuota del celular ya la cubre entera el resto de Mati; el descuento de $23.019 en sus salidas vale solo hasta noviembre 2026.
+// Cada perfil guarda su copia de los descuentos en config.topes (la copió la migración v20), por eso hace falta tocar también lo guardado. No cambia los montos de los topes.
+let _m23=false;
+async function migrarV23(){if(_m23||Sync.cfg.perfil!=="Mati"||S.config.v23||!S.config.v20||!S.config.cuentasV2)return;_m23=true;try{
+  const t=S.config.topes||structuredClone(TOPES_DEF.Mati);
+  S.config.topes={...t,descuentos:[{k:"salidas",monto:23019,hasta:"2026-11",motivo:"cuota del celular"}]};
+  S.config.v23=true;await guardarConfig();render(false)}catch(e){_m23=false}}
 async function migrarV15(){if(Sync.cfg.perfil!=="Mati"||S.config.v15||!S.config.cuentasV2)return;const all=cuentas(true).slice();
   if(!all.some(c=>c.nombre==="Stocks")){const st={id:"c15stocks",nombre:"Stocks",color:"#2E7D32",moneda:"USD",incluir:true,saldoInicial:null,desde:null,archivada:false,seccion:"ahorro"};
     const f=all.findIndex(c=>c.nombre==="Fondo Viaje");all.splice(f<0?all.length:f+1,0,st)}
@@ -774,9 +781,10 @@ async function migrarV13(){if(Sync.cfg.perfil!=="Mati"||S.config.v13||!S.config.
 // ================= Topes (v20, 2/11/2026: pestaña "Proyección Mati y Cami" de la planilla) =================
 // Cada perfil tiene sus topes por mes (config/app.topes). Ya no hay tope compartido de salidas: si salen juntos, cada uno anota su mitad.
 // Eventuales es un tope de la casa: suma lo de los dos. Lo del otro llega del script (acción "eventuales"), con detalle y solo para mirar.
+// v23 (26/11/2026, decidido por Mati): desde diciembre 2026 la proyección usa dólar 1.650 y gastos generales 4.043.900; el resto de Mati cubre entera la cuota del celular, así que el descuento de $23.019 en sus salidas vale solo hasta nov-2026 (salidas de Mati vuelven a $160.000 desde diciembre).
 const TOPES_DEF={
  Mati:{salidas:160000,comida:70000,joda:80000,bajon:25000,ropa:100000,eventuales:200000,
-   descuentos:[{k:"salidas",monto:23019,hasta:"2027-08",motivo:"cuota del celular"}]},
+   descuentos:[{k:"salidas",monto:23019,hasta:"2026-11",motivo:"cuota del celular"}]},
  Cami:{salidas:180000,comida:45000,joda:50000,estetica:50000,ropa:100000,eventuales:200000,descuentos:[]}};
 const TOPES_LISTA={Mati:["salidas","comida","joda","bajon","ropa"],Cami:["salidas","comida","joda","estetica","ropa"]};
 const TOPE_NOM={salidas:"Salidas y delivery",comida:"Comida en la calle",joda:"Joda",bajon:"Bajón",estetica:"Estética",ropa:"Ropa y accesorios",eventuales:"Eventuales de la casa",
@@ -993,23 +1001,27 @@ function vHabEdit(p){const h=S.he||(S.he=p.nuevo?{id:"h"+uid(),desc:"",monto:"",
   ${h._nuevo?"":`<button type="button" class="${h.activo?"danger":""}" data-act="habToggle">${h.activo?"Desactivar":"Activar"}</button>`}</form>`}
 // Topes de solo lectura (v21, 4/11/2026): se ve de dónde sale cada tope; no se editan desde la app (los ingresos son fijos).
 // Si cambia la proyección, Claude actualiza PROY y TOPES_DEF en una versión nueva.
-const PROY={fecha:"2/11/2026",ingresos:[["Mati","USD 2.100 × $1.600",3360000],["Cami","estimado",1600000]],generales:4015900,eventuales:200000,
+// v23 (26/11/2026): PROY vale desde diciembre 2026 (dólar 1.650, gastos generales 4.043.900); PROY_ANT es la de la v21 y se sigue mostrando en los meses hasta noviembre 2026.
+const PROY_ANT={fecha:"2/11/2026",ingresos:[["Mati","USD 2.100 × $1.600",3360000],["Cami","estimado",1600000]],generales:4015900,eventuales:200000,
+  cuotas:{Mati:[{motivo:"Cuota del celular",monto:60069,hasta:"2027-08"}],Cami:[]}};
+const PROY={fecha:"26/11/2026",ingresos:[["Mati","USD 2.100 × $1.650",3465000],["Cami","estimado",1600000]],generales:4043900,eventuales:200000,
   cuotas:{Mati:[{motivo:"Cuota del celular",monto:60069,hasta:"2027-08"}],Cami:[]}};
 function vOrigenTopes(){const T=topesCfg(),D=TOPES_DEF[YO()]||TOPES_DEF.Mati,mes=mesDe(hoyISO());needFondos([mes]);
-  const ing=PROY.ingresos.reduce((a,x)=>a+x[2],0),resto=ing-PROY.generales,mitad=resto/2;
+  const P=mes<"2026-12"?PROY_ANT:PROY;
+  const ing=P.ingresos.reduce((a,x)=>a+x[2],0),resto=ing-P.generales,mitad=resto/2;
   const ks=TOPES_LISTA[YO()];const suma=ks.reduce((a,k)=>a+(+T[k]||0),0),sobra=mitad-suma;
   const L=(a,b,cls)=>`<div class="trow"><div class="h"${cls?` style="${cls}"`:""}><span>${a}</span><span>${b}</span></div></div>`;
-  const cuotas=(PROY.cuotas[YO()]||[]).filter(c=>!c.hasta||mes<=c.hasta);
+  const cuotas=(P.cuotas[YO()]||[]).filter(c=>!c.hasta||mes<=c.hasta);
   const desc=(T.descuentos||[]).filter(d=>!d.hasta||mes<=d.hasta);const dSum=desc.reduce((a,d)=>a+(+d.monto||0),0);
   const cSum=cuotas.reduce((a,c)=>a+c.monto,0);const libre=sobra+dSum-cSum;
   const distinto=[...ks,"eventuales"].some(k=>(+T[k]||0)!==(+D[k]||0));
   return `<header class="top"><button type="button" class="back" data-back aria-label="Volver">←</button><h2 style="flex:1">De dónde salen tus topes</h2></header>
   ${distinto?`<div class="need">Los topes guardados en esta app no coinciden con la proyección. Avisale a Claude para que los ponga en orden.</div>`:""}
   <div class="card"><h3>Proyección de la casa</h3>
-   ${PROY.ingresos.map(x=>L(`Ingreso ${esc(x[0])} <small class="muted">(${esc(x[1])})</small>`,esc(fmt(x[2])))).join("")}
-   ${L("Menos gastos generales","−"+esc(fmt(PROY.generales)))}
+   ${P.ingresos.map(x=>L(`Ingreso ${esc(x[0])} <small class="muted">(${esc(x[1])})</small>`,esc(fmt(x[2])))).join("")}
+   ${L("Menos gastos generales","−"+esc(fmt(P.generales)))}
    ${L("<b>Resto para ocio</b>",`<b>${esc(fmt(resto))}</b>`)}
-   <div class="small muted">Los gastos generales incluyen el súper, los fijos y los eventuales de la casa (${esc(fmt(PROY.eventuales))}, de los dos).</div></div>
+   <div class="small muted">Los gastos generales incluyen el súper, los fijos y los eventuales de la casa (${esc(fmt(P.eventuales))}, de los dos).</div></div>
   <div class="card"><h3>Tu mitad (${esc(YO())})</h3>
    ${L("<b>Mitad del resto</b>",`<b>${esc(fmt(mitad))}</b>`)}
    ${ks.map(k=>L(esc(TOPE_NOM[k]),"−"+esc(fmt(+T[k]||0)))).join("")}
@@ -1017,7 +1029,7 @@ function vOrigenTopes(){const T=topesCfg(),D=TOPES_DEF[YO()]||TOPES_DEF.Mati,mes
    ${cuotas.map(c=>`<div class="small muted">${esc(c.motivo)} ${esc(fmt(c.monto))} por mes${c.hasta?` hasta ${esc(nombreMes(c.hasta).toLowerCase())}`:""}: la cubren el sobrante${desc.length?` y ${desc.map(d=>`${fmt(d.monto)} de ${(TOPE_NOM[d.k]||d.k).toLowerCase()}`).join(" y ")}`:""}.</div>`).join("")}
    ${cuotas.length?L("<b>Queda libre</b>",`<b>${esc(fmt(libre))}</b>`):""}</div>
   ${hayFondosEsteMes(mes)?`<p class="small muted" style="margin:0">Este mes hay fondos pasados entre topes: ver Topes.</p>`:""}
-  <p class="small muted" style="margin:0">Proyección del ${esc(PROY.fecha)} (pestaña "Proyección Mati y Cami"). Los topes no se cambian desde la app: como los ingresos son fijos, subir uno implica bajar otro, y eso se decide con Claude en el chat del proyecto. Para un gasto puntual podés pasarlo a otro tope desde el gasto.</p>`}
+  <p class="small muted" style="margin:0">Proyección del ${esc(P.fecha)} (pestaña "Proyección Mati y Cami"). Los topes no se cambian desde la app: como los ingresos son fijos, subir uno implica bajar otro, y eso se decide con Claude en el chat del proyecto. Para un gasto puntual podés pasarlo a otro tope desde el gasto.</p>`}
 
 // ================= sugerencias de descripción =================
 // Base: lo que cada uno escribió en la planilla (ago-2025 a sep-2026) + lo que se va cargando en la app (config/descs).
@@ -1298,7 +1310,7 @@ function vMovSimple(){const x=S.editing;if(!x)return "";
   db.doc("config/suscripciones").onSnapshot(s=>{if(s.exists)S.subsDoc={items:structuredClone(s.data().items||[]),v10:!!s.data().v10};render(false)});
   db.doc("config/habituales").onSnapshot(s=>{if(s.exists){const d=s.data();S.hab={items:structuredClone(d.items||[]),saltados:[...(d.saltados||[])],v10:!!d.v10}}render(false)});
   try{history.replaceState({d:0},"")}catch{}
-  setTimeout(migrarV10,2500);setTimeout(migrarV10,20000);setTimeout(migrarV12,4000);setTimeout(migrarV12,25000);setTimeout(migrarV13,6000);setTimeout(migrarV13,28000);setTimeout(migrarV14,8000);setTimeout(migrarV14,30000);setTimeout(migrarV15,10000);setTimeout(migrarV15,32000);setTimeout(migrarV16,12000);setTimeout(migrarV16,34000);setTimeout(migrarV18,14000);setTimeout(migrarV18,36000);setTimeout(migrarV20,5000);setTimeout(migrarV20,40000);
+  setTimeout(migrarV10,2500);setTimeout(migrarV10,20000);setTimeout(migrarV12,4000);setTimeout(migrarV12,25000);setTimeout(migrarV13,6000);setTimeout(migrarV13,28000);setTimeout(migrarV14,8000);setTimeout(migrarV14,30000);setTimeout(migrarV15,10000);setTimeout(migrarV15,32000);setTimeout(migrarV16,12000);setTimeout(migrarV16,34000);setTimeout(migrarV18,14000);setTimeout(migrarV18,36000);setTimeout(migrarV20,5000);setTimeout(migrarV20,40000);setTimeout(migrarV23,16000);setTimeout(migrarV23,42000);
   ensureSubs();S.ready=true;render(true);
   Sync.start();
 })();
