@@ -289,18 +289,18 @@ function vSync(){const c=Sync.cfg,n=LocalDB.pendingCount();
    ${S.confirmPull?`<div class="confirm">¿Traer los datos de la planilla a este celu?<div class="row"><button type="button" data-act="pullSi">Traer</button><button type="button" data-act="pullNo">No</button></div></div>`:`<button type="button" data-act="syncPull" ${!c.url?"disabled":""}>Traer datos de la planilla</button>`}</div>`}
 
 // ================= taxonomía acordada =================
-const RUBROS={"Alquiler":"Fijos","Servicios":"Fijos","Suscripciones":"Fijos","Celular":"Fijos","Prepaga":"Fijos","Monotributo":"Fijos","Caja de seguridad":"Fijos","Limpieza":"Fijos","Gimnasio":"Fijos","Terapia":"Fijos",
+const RUBROS={"Alquiler":"Fijos","Servicios":"Fijos","Suscripciones":"Fijos","Celular":"Fijos","Prepaga":"Fijos","Monotributo":"Fijos","Caja de seguridad":"Fijos","Limpieza":"Fijos","Gimnasio":"Fijos","Terapia":"Fijos","Librería":"Fijos",
 "Supermercado":"Necesarios variables","Transporte":"Necesarios variables","Salud":"Necesarios variables","Hogar":"Necesarios variables",
 "Comida del día":"Discrecionales","Salidas":"Discrecionales","Delivery":"Discrecionales","Bajón":"Discrecionales","Ropa y cuidado personal":"Discrecionales","Estética":"Discrecionales","Tecnología":"Discrecionales","Ajedrez":"Discrecionales","Flores":"Discrecionales","Joda":"Discrecionales","Regalos":"Discrecionales","Otros":"Discrecionales",
 "Inversión":"Ahorro","Fondo de viaje":"Ahorro","Préstamo otorgado":"Fuera del gasto"};
-const ICO={"Alquiler":["🏠","#C2402F"],"Servicios":["💡","#D9822B"],"Suscripciones":["📺","#8E44AD"],"Celular":["📱","#2E86C1"],"Prepaga":["🩺","#16A085"],"Monotributo":["🧾","#7F8C8D"],"Caja de seguridad":["🔐","#5D6D7E"],"Limpieza":["🧹","#48C9B0"],"Gimnasio":["🏋️","#27AE60"],"Terapia":["🧠","#A569BD"],
+const ICO={"Alquiler":["🏠","#C2402F"],"Servicios":["💡","#D9822B"],"Suscripciones":["📺","#8E44AD"],"Celular":["📱","#2E86C1"],"Prepaga":["🩺","#16A085"],"Monotributo":["🧾","#7F8C8D"],"Caja de seguridad":["🔐","#5D6D7E"],"Limpieza":["🧹","#48C9B0"],"Gimnasio":["🏋️","#27AE60"],"Terapia":["🧠","#A569BD"],"Librería":["📎","#8D6E63"],
 "Supermercado":["🛒","#1ABC9C"],"Transporte":["🚌","#3498DB"],"Salud":["💊","#E74C3C"],"Hogar":["🛋️","#5DADE2"],
 "Comida del día":["🥐","#F4B400"],"Salidas":["🍽️","#00B8A9"],"Delivery":["🛵","#FF7043"],"Bajón":["🍕","#E8505B"],"Ropa y cuidado personal":["👕","#6C8E3E"],"Estética":["💅","#C2185B"],"Tecnología":["💻","#34495E"],"Ajedrez":["♟️","#4E5D6C"],"Flores":["💐","#E84393"],"Joda":["🎉","#8BC34A"],"Regalos":["🎁","#B08D57"],"Otros":["📦","#95A5A6"],
 "Inversión":["📈","#2ECC71"],"Fondo de viaje":["✈️","#F39C12"],"Préstamo otorgado":["🤝","#7D6608"],
 "Sueldo":["💵","#2E86C1"],"Otros ingresos":["➕","#27AE60"],"Reintegro":["↩️","#16A085"],"Transferencia":["⇄","#7F8C8D"],"Ajuste de saldo":["±","#7F8C8D"]};
 const GRUPOS=["Discrecionales","Necesarios variables","Fijos","Ahorro","Fuera del gasto"];
 const DISC=["Comida del día","Salidas","Delivery","Bajón","Ropa y cuidado personal","Estética","Flores","Joda","Ajedrez","Regalos","Otros"];
-const COMPARTIDO_DEF=new Set(["Alquiler","Servicios","Limpieza","Supermercado","Hogar","Caja de seguridad"]);
+const COMPARTIDO_DEF=new Set(["Alquiler","Servicios","Limpieza","Supermercado","Hogar","Caja de seguridad","Librería"]);
 const PERSONAS=["Mati","Cami","Compartido"];
 const ING_TIPOS=["Sueldo","Otros ingresos","Reintegro"];
 const FRECUENTES_DEF=["Comida del día","Salidas","Supermercado","Transporte","Bajón","Hogar","Salud"];
@@ -315,6 +315,7 @@ const REGLAS=[
  [/ajedrez|lotuschess|staunton/i,"Ajedrez","Mati"],[/flores|פרחים/i,"Flores","Mati"],
  [/s[uú]per\b|supermercado|coto|carrefour|jumbo|\bd[ií]a\b|chino|verduler|verdura|carnicer|fiambrer|diet[eé]tica|perfumer|shampoo/i,"Supermercado","Compartido"],
  [/\bsube\b|uber|cabify|didi|taxi|subte|colectivo|nafta|\btren\b|peaje|estacionamiento/i,"Transporte"],
+ [/resma|librer[ií]a|abrochadora|\bclips?\b|lapicera|cuaderno|cartulina|papeler[ií]a/i,"Librería","Compartido"],
  [/proyector|teclado|joystick|toner|compu|tel[eé]fono|\bcelu|auricular|cargador|pantalla|m[aá]quina l[aá]ser/i,"Tecnología"],
  [/peluquer|cejas|depilaci|tintura|maquillaje|manicur|u[ñn]as|drenaje|est[eé]tica|cosm[eé]tica|perfilador/i,"Estética"],
  [/zapatillas|ropa|remera|pantal[oó]n|campera|mochila|morral|peluquer|cejas|depilaci|tintura|maquillaje|gomitas|estuche|cartuchera|pomada/i,"Ropa y cuidado personal"],
