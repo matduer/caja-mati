@@ -336,7 +336,7 @@ const SIM={ARS:"$",USD:"US$",EUR:"€"};
 const fmt=(n,mon)=>{const s=(SIM[mon]||"$");const a=Math.round(Math.abs(n)*100)/100;return (n<0&&a>0?"−":"")+s+a.toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2})};
 const fmtC=n=>{const a=Math.abs(n);if(a>=1e6)return (n<0?"−":"")+"$"+(a/1e6).toLocaleString("es-AR",{maximumFractionDigits:2})+" M";return fmt(n)};
 function parseMonto(s){s=String(s||"").replace(/[\s$]/g,"");if(!s)return NaN;
-  if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");return parseFloat(s)}
+  if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");return parseFloat(s)}
 function evalMonto(s){s=String(s||"").trim();if(!/[+\-*/×÷x]/.test(s.replace(/^-/,"")))return parseMonto(s);
   const e=s.replace(/[×x]/g,"*").replace(/÷/g,"/").replace(/[\d.,]+/g,t=>String(parseMonto(t)));
   if(!/^[\d.+\-*/() ]+$/.test(e))return NaN;const v=calcExpr(e);return isFinite(v)?Math.round(v*100)/100:NaN}
@@ -535,7 +535,7 @@ function calendario(r,tipo){const m=S.calMes||mesDe(S.home.ref);needMeses([m]);c
 function movRow(x,conFecha){
   const sl=S._sl||{};let k,meta,sign="",cls="",monto=x.monto,mon="ARS",desc=x.desc;
   if(x.tipo==="transferencia"){k="Transferencia";desc=`${x.desde} → ${x.hacia}`;const dg=x.divDe&&divPorId(x.divDe);meta=[dg?"devolución de "+dg.desc:null,x.nota||null];cls="neutral";mon=(cuentaPorNombre(x.desde)||{}).moneda||"ARS"}
-  else if(x.tipo==="ajuste"){k="Ajuste de saldo";desc=`Ajuste ${x.cuenta}`;meta=[x.nota||null];cls="neutral";sign=x.monto>=0?"+":"−";monto=Math.abs(x.monto)}
+  else if(x.tipo==="ajuste"){k="Ajuste de saldo";desc=`Ajuste ${x.cuenta}`;meta=[x.nota||null];cls="neutral";sign=x.monto>=0?"+":"−";monto=Math.abs(x.monto);mon=(cuentaPorNombre(x.cuenta)||{}).moneda||"ARS"}
   else if(x.tipo==="ingreso"){k=x.ingTipo;meta=[x.ingTipo==="Reintegro"?"reintegro de "+x.rubro:x.ingTipo,x.cuenta];sign=x.ingTipo==="Reintegro"?"−":"+";cls="ing"}
   else{k=x.rubro;meta=[x.rubro,x.persona&&x.persona!==YO()?x.persona:null,x.cuenta,x.moneda==="USD"?"US$ "+x.montoOrig:null,x.compartida?"mi parte de "+fmt(x.compartida.total):null,x.dividido?`${DIV_NOM}: pagaste ${fmt(x.dividido.total)} · ${divFaltaTxt(x)}`:null]}
   if(x.archivado)meta.push("archivado");if(conFecha)meta.unshift(fCorta(x.fecha));
@@ -752,11 +752,23 @@ function vTransfer(p){const t=S.tf||(S.tf={desde:p.c||cuentas()[0].nombre,hacia:
   ${divPregunta(t.desde,t.div,"tDiv")}
   <p class="small muted" style="margin:0">Las transferencias mueven saldos entre cuentas y no cuentan como gasto ni ingreso.</p>
   <button class="primary" type="submit">Transferir</button></form>`}
+// Ajustar saldo (v26, 23/12/2026): poner el saldo real, o sumarle / restarle un monto al que hay. Siempre se guarda la diferencia como ajuste.
+const AJ_MODOS=[["fijar","Saldo nuevo"],["sumar","Sumar"],["restar","Restar"]];
+const AJ_BOTON={fijar:"Ajustar",sumar:"Sumar al saldo",restar:"Restar del saldo"};
+function ajCalc(){const a=S.aj,sl=saldos()[a.c];let n;try{n=evalMonto(a.monto.trim().replace(/^−/,"-"))}catch{n=NaN}
+  if(!isFinite(n)||(a.modo!=="fijar"&&!(n>0)))return {sl,ok:false};
+  const diff=r2(a.modo==="sumar"?n:a.modo==="restar"?-n:n-sl.v);return {sl,ok:true,n,diff,queda:r2(sl.v+diff)}}
+function ajQueda(){const r=ajCalc(),m=r.sl.c.moneda;if(!r.ok)return "";if(!r.sl.ok)return `Saldo inicial: <b class="num">${esc(fmt(r.n,m))}</b>`;
+  return `Queda en <b class="num">${esc(fmt(r.queda,m))}</b> · ajuste de <span class="num">${r.diff>0?"+":""}${esc(fmt(r.diff,m))}</span>`}
 function vAjuste(p){const c=cuentaPorNombre(p.c);const s=saldos()[p.c];
+  if(!S.aj||S.aj.c!==p.c)S.aj={c:p.c,modo:"fijar",monto:"",nota:""};const a=S.aj;if(!s.ok)a.modo="fijar";
   return `<header class="top"><button type="button" class="back" data-back aria-label="Volver">←</button><h2 style="flex:1">Ajustar saldo · ${esc(p.c)}</h2></header>
-  <form class="card" id="fAjS"><p class="small" style="margin:0">Saldo en la app: <b class="num">${s.ok?esc(fmt(s.v,c.moneda)):"sin saldo inicial"}</b>. Poné el saldo real y se registra la diferencia como ajuste (no cuenta como gasto).</p>
-  <label>Saldo real hoy<input id="aReal" inputmode="decimal" placeholder="0"></label><label>Comentario<input id="aNota" placeholder="opcional"></label>
-  <button class="primary" type="submit">Ajustar</button></form>`}
+  <form class="card" id="fAjS"><p class="small" style="margin:0">Saldo en la app: <b class="num">${s.ok?esc(fmt(s.v,c.moneda)):"sin saldo inicial"}</b>. ${a.modo==="fijar"?"Poné el saldo real y se registra la diferencia como ajuste (no cuenta como gasto).":`Poné cuánto ${a.modo==="sumar"?"sumarle":"restarle"} y se registra como ajuste (no cuenta como ${a.modo==="sumar"?"ingreso":"gasto"}).`}</p>
+  ${s.ok?`<div class="seg" role="group" aria-label="Cómo ajustar">${AJ_MODOS.map(([k,t])=>`<button type="button" data-ajmodo="${k}" aria-pressed="${a.modo===k}">${t}</button>`).join("")}</div>`:""}
+  <label>${a.modo==="fijar"?"Saldo real hoy":a.modo==="sumar"?"Monto a sumar":"Monto a restar"} (${esc(c.moneda||"ARS")})<input id="aReal" inputmode="decimal" value="${esc(a.monto)}" placeholder="0" autocomplete="off"></label>
+  <div class="small" id="ajQueda" aria-live="polite">${ajQueda()}</div>
+  <label>Comentario<input id="aNota" value="${esc(a.nota)}" placeholder="opcional"></label>
+  <button class="primary" type="submit">${AJ_BOTON[a.modo]}</button></form>`}
 
 // ================= corrección de listas (una sola vez, v10) =================
 async function migrarV10(){if(Sync.cfg.perfil!=="Mati")return;try{const hoy=hoyISO();
@@ -1224,7 +1236,8 @@ function calcKey(k){leerForm();const f=S.form;let v=f.monto||"";
 $("#view").addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;const f=S.form;
   if("back" in d)return back();
   if(d.go){const p={};if(d.k)p.k=d.k;if(d.transf)p.transf=1;if(d.c)p.c=d.c;if(d.nueva)p.nueva=1;if(d.nuevo)p.nuevo=1;if(d.fhacia)p.hacia=d.fhacia;if(d.mesact){S.home.per="mes";S.home.ref=hoyISO();ensureSubs()}
-    if(d.go==="cuentaEdit")S.ce=null;if(d.go==="transfer")S.tf=null;if(d.go==="habEdit")S.he=null;if(d.go==="subEdit")S.se=null;if(d.go==="fondos")S.ff=null;return go(d.go,p)}
+    if(d.go==="cuentaEdit")S.ce=null;if(d.go==="transfer")S.tf=null;if(d.go==="ajuste")S.aj=null;if(d.go==="habEdit")S.he=null;if(d.go==="subEdit")S.se=null;if(d.go==="fondos")S.ff=null;return go(d.go,p)}
+  if(d.ajmodo&&S.aj){S.aj.modo=d.ajmodo;render(true);const i=$("#aReal");if(i)i.focus();return}
   if(d.htipo){S.home.tipo=d.htipo;return render(true)}
   if(d.cal){S.home.per="dia";S.home.ref=d.cal;S.calMes=null;ensureSubs();return render(true)}
   if(d.calmov){S.calMes=addMes(S.calMes||mesDe(S.home.ref),+d.calmov);return render(true)}
@@ -1310,6 +1323,7 @@ $("#view").addEventListener("click",async e=>{const t=e.target.closest("button")
     try{await navigator.clipboard.writeText(csv);toast("CSV copiado")}catch{toast("No se pudo copiar")}}
 });
 $("#view").addEventListener("input",e=>{const id=e.target.id;
+  if(S.aj&&(id==="aReal"||id==="aNota")){if(id==="aNota")S.aj.nota=e.target.value;else{S.aj.monto=e.target.value;$("#ajQueda").innerHTML=ajQueda()}}
   if(S.form&&S.form.div&&["iMonto","iPartes","iDivTotal","iOtro","iParte"].includes(id))paintDiv();
   if(id==="iDesc"&&S.form){S.form.desc=e.target.value;if(!S.form.touchedRubro){const sg=suggest(S.form.desc);const prev=S.form.rubro;S.form.rubro=sg?sg.rubro:null;if(!S.form.touchedPersona)S.form.persona=sg?(sg.persona||personaDef(sg.rubro)):null;
     if(prev!==S.form.rubro){const pos=e.target.selectionStart;leerForm();render(true);const i=$("#iDesc");if(i){i.focus();i.setSelectionRange(pos,pos)}}}paintSug()}});
@@ -1339,11 +1353,13 @@ $("#view").addEventListener("submit",async e=>{e.preventDefault();const id=e.tar
     const md=g("tDest")?evalMonto(t.montoDest):null;if(g("tDest")&&!(md>0))return toast("Poné cuánto llega a la otra cuenta.");
     const doc={tipo:"transferencia",fecha:t.fecha,mes:mesDe(t.fecha),desde:t.desde,hacia:t.hacia,monto:n,montoDestino:md,nota:t.nota.trim(),...(dg?{divDe:dg.id,divMes:dg.mes}:{}),archivado:false,origen:"app",creado:Date.now(),actualizado:Date.now()};
     try{if(dg)await divGuardarDev(dg,doc,!!dgYa);else{subMes(doc.mes);await S.db.collection(`meses/${doc.mes}/movs`).doc().set(doc)}toast(dg?"Guardada como devolución de "+dg.desc:"Transferencia guardada")}catch(err){return toast("No se guardó: "+(err.message||err.code))}S.tf=null;return back()}
-  if(id==="fAjS"){const s=scr();const real=evalMonto(g("aReal").value.replace(/^−/,"-"));if(!isFinite(real))return toast("Poné el saldo real.");const sl=saldos()[s.c];const diff=Math.round((real-sl.v)*100)/100;
-    if(!sl.ok){const all=cuentas(true).map(x=>x.nombre===s.c?{...x,saldoInicial:real,desde:hoyISO()}:x);S.config.cuentasV2=all;try{await guardarConfig();toast("Saldo inicial cargado")}catch{return}return back()}
-    if(Math.abs(diff)<.01){toast("El saldo ya coincide");return back()}
-    const doc={tipo:"ajuste",fecha:hoyISO(),mes:mesDe(hoyISO()),cuenta:s.c,monto:diff,nota:g("aNota").value.trim(),archivado:false,origen:"app",creado:Date.now(),actualizado:Date.now()};
-    try{await S.db.collection(`meses/${doc.mes}/movs`).doc().set(doc);toast(`Ajuste de ${fmt(diff)} guardado`)}catch(err){return toast("No se guardó: "+(err.message||err.code))}return back()}
+  if(id==="fAjS"){const a=S.aj;if(!a||a.enviando)return;a.monto=g("aReal").value;a.nota=g("aNota").value;const r=ajCalc(),mon=r.sl.c.moneda;
+    if(!r.ok)return toast(a.modo==="fijar"?"Poné el saldo real.":"Poné un monto mayor a cero.");
+    a.enviando=true; // un doble toque no puede sumar o restar dos veces
+    if(!r.sl.ok){const all=cuentas(true).map(x=>x.nombre===a.c?{...x,saldoInicial:r.n,desde:hoyISO()}:x);S.config.cuentasV2=all;try{await guardarConfig();toast("Saldo inicial cargado")}catch{a.enviando=false;return}S.aj=null;return back()}
+    if(Math.abs(r.diff)<.01){toast("El saldo ya coincide");S.aj=null;return back()}
+    const doc={tipo:"ajuste",fecha:hoyISO(),mes:mesDe(hoyISO()),cuenta:a.c,monto:r.diff,nota:a.nota.trim(),archivado:false,origen:"app",creado:Date.now(),actualizado:Date.now()};
+    try{await S.db.collection(`meses/${doc.mes}/movs`).doc().set(doc);toast(`Ajuste de ${r.diff>0?"+":""}${fmt(r.diff,mon)} guardado. Queda en ${fmt(r.queda,mon)}`)}catch(err){a.enviando=false;return toast("No se guardó: "+(err.message||err.code))}S.aj=null;return back()}
   if(id==="fCta"){leerCta();const c=S.ce;if(!c.nombre)return toast("Poné un nombre.");if(c._nueva&&cuentaPorNombre(c.nombre))return toast("Ya hay una cuenta con ese nombre.");
     if(c.saldoInicial!=null&&!isFinite(c.saldoInicial))return toast("El saldo no es un número.");
     const{_nueva,...limpia}=c;const all=cuentas(true);S.config.cuentasV2=_nueva?[...all,limpia]:all.map(x=>x.id===c.id?limpia:x);
