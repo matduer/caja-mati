@@ -151,6 +151,7 @@ button.trow:first-of-type{border-top:0}
 table{border-collapse:collapse;width:100%;font-size:13px}
 td,th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}
 td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.emos{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.emos button{padding:6px 0;font-size:20px;line-height:1.2;border:2px solid transparent;background:var(--sunk);min-width:0}.emos button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .swatches{display:flex;gap:8px;flex-wrap:wrap}
 .swatches button{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid transparent}
 .swatches button[aria-pressed="true"]{border-color:var(--fg)}
@@ -289,11 +290,11 @@ function vSync(){const c=Sync.cfg,n=LocalDB.pendingCount();
    ${S.confirmPull?`<div class="confirm">¿Traer los datos de la planilla a este celu?<div class="row"><button type="button" data-act="pullSi">Traer</button><button type="button" data-act="pullNo">No</button></div></div>`:`<button type="button" data-act="syncPull" ${!c.url?"disabled":""}>Traer datos de la planilla</button>`}</div>`}
 
 // ================= taxonomía acordada =================
-const RUBROS={"Alquiler":"Fijos","Servicios":"Fijos","Suscripciones":"Fijos","Celular":"Fijos","Prepaga":"Fijos","Monotributo":"Fijos","Caja de seguridad":"Fijos","Limpieza":"Fijos","Gimnasio":"Fijos","Terapia":"Fijos","Librería":"Fijos",
+const RUBROS={"Alquiler":"Fijos","Servicios":"Fijos","Suscripciones":"Fijos","Celular":"Fijos","Prepaga":"Fijos","Monotributo":"Fijos","Caja de seguridad":"Fijos","Limpieza":"Fijos","Gimnasio":"Fijos","Terapia":"Fijos","Clases":"Fijos","Librería":"Fijos",
 "Supermercado":"Necesarios variables","Transporte":"Necesarios variables","Salud":"Necesarios variables","Hogar":"Necesarios variables",
 "Comida del día":"Discrecionales","Salidas":"Discrecionales","Delivery":"Discrecionales","Bajón":"Discrecionales","Ropa y cuidado personal":"Discrecionales","Estética":"Discrecionales","Tecnología":"Discrecionales","Ajedrez":"Discrecionales","Flores":"Discrecionales","Joda":"Discrecionales","Regalos":"Discrecionales","Otros":"Discrecionales",
 "Inversión":"Ahorro","Fondo de viaje":"Ahorro","Préstamo otorgado":"Fuera del gasto"};
-const ICO={"Alquiler":["🏠","#C2402F"],"Servicios":["💡","#D9822B"],"Suscripciones":["📺","#8E44AD"],"Celular":["📱","#2E86C1"],"Prepaga":["🩺","#16A085"],"Monotributo":["🧾","#7F8C8D"],"Caja de seguridad":["🔐","#5D6D7E"],"Limpieza":["🧹","#48C9B0"],"Gimnasio":["🏋️","#27AE60"],"Terapia":["🧠","#A569BD"],"Librería":["📎","#8D6E63"],
+const ICO={"Alquiler":["🏠","#C2402F"],"Servicios":["💡","#D9822B"],"Suscripciones":["📺","#8E44AD"],"Celular":["📱","#2E86C1"],"Prepaga":["🩺","#16A085"],"Monotributo":["🧾","#7F8C8D"],"Caja de seguridad":["🔐","#5D6D7E"],"Limpieza":["🧹","#48C9B0"],"Gimnasio":["🏋️","#27AE60"],"Terapia":["🧠","#A569BD"],"Clases":["🎓","#C77D0A"],"Librería":["📎","#8D6E63"],
 "Supermercado":["🛒","#1ABC9C"],"Transporte":["🚌","#3498DB"],"Salud":["💊","#E74C3C"],"Hogar":["🛋️","#5DADE2"],
 "Comida del día":["🥐","#F4B400"],"Salidas":["🍽️","#00B8A9"],"Delivery":["🛵","#FF7043"],"Bajón":["🍕","#E8505B"],"Ropa y cuidado personal":["👕","#6C8E3E"],"Estética":["💅","#C2185B"],"Tecnología":["💻","#34495E"],"Ajedrez":["♟️","#4E5D6C"],"Flores":["💐","#E84393"],"Joda":["🎉","#8BC34A"],"Regalos":["🎁","#B08D57"],"Otros":["📦","#95A5A6"],
 "Inversión":["📈","#2ECC71"],"Fondo de viaje":["✈️","#F39C12"],"Préstamo otorgado":["🤝","#7D6608"],
@@ -312,7 +313,7 @@ const REGLAS=[
  [/edesur|metrogas|aysa|\babl\b|iplan/i,"Servicios","Compartido"],[/medicus/i,"Prepaga","Mati"],[/osde/i,"Prepaga","Cami"],
  [/psico|terapia/i,"Terapia"],[/farmacia catito/i,"Salud","Mati"],[/rehabilitaci|farmacia|remedio|kinesio|m[eé]dico/i,"Salud"],
  [/\bcore\b|gimnasio|shaolin|pilates|femma/i,"Gimnasio"],[/maribel|limpieza/i,"Limpieza","Compartido"],
- [/ajedrez|lotuschess|staunton/i,"Ajedrez","Mati"],[/flores|פרחים/i,"Flores","Mati"],
+ [/ajedrez|lotuschess|staunton/i,"Ajedrez","Mati"],[/\bcanto\b/i,"Clases","Cami"],[/\bclases?\b/i,"Clases"],[/flores|פרחים/i,"Flores","Mati"],
  [/s[uú]per\b|supermercado|coto|carrefour|jumbo|\bd[ií]a\b|chino|verduler|verdura|carnicer|fiambrer|diet[eé]tica|perfumer|shampoo/i,"Supermercado","Compartido"],
  [/\bsube\b|uber|cabify|didi|taxi|subte|colectivo|nafta|\btren\b|peaje|estacionamiento/i,"Transporte"],
  [/resma|librer[ií]a|abrochadora|\bclips?\b|lapicera|cuaderno|cartulina|papeler[ií]a/i,"Librería","Compartido"],
@@ -367,7 +368,7 @@ const ico=(k,cls="ico")=>{const[e,c]=ICO[k]||["•","#7F8C8D"];return `<span cla
 // ================= estado =================
 const S={db:null,ready:false,tab:"inicio",stack:[],movs:{},subs:{},config:structuredClone(DEF_CONFIG),memo:[],hab:{items:[],saltados:[]},
   home:{tipo:"gasto",per:"mes",ref:hoyISO()},form:null,editing:null,calc:false,showAllRub:false,confirmArch:false,showArch:false,
-  tf:null,aj:null,ce:null,he:null,se:null,subsDoc:null,descs:{},pickCuenta:false,evOtro:{},evAt:{},
+  tf:null,aj:null,ce:null,he:null,se:null,kc:null,subsDoc:null,descs:{},pickCuenta:false,evOtro:{},evAt:{},
   pickTope:false,fondos:{},subsF:{},evFondosOtro:{},ff:null,confirmDeshacer:null,dv:null,confirmCerrar:false};
 const scr=()=>S.stack[S.stack.length-1]||{name:S.tab};
 // Historial del navegador: cada pantalla abierta (y cada pestaña distinta de Inicio) es un paso.
@@ -385,11 +386,12 @@ window.addEventListener("popstate",()=>{if(NAV.skip>0){NAV.skip--;return}
   render(true);window.scrollTo(0,0)});
 function back(){S.stack.pop();S.confirmCerrar=false;S.dv=null;S.confirmArch=false;S.confirmBorrar=false;S.confirmVaciar=false;S.confirmElim=false;S.confirmElimSel=false;S.pickCuenta=false;render(true);window.scrollTo(0,0)}
 function suggest(desc){const k=norm(desc);if(!k)return null;
-  const m=S.memo.find(x=>x[0]===k);if(m)return{rubro:m[1],persona:m[2],por:"lo que elegiste antes"};
+  const m=S.memo.find(x=>x[0]===k);if(m&&rubroVisible(m[1]))return{rubro:m[1],persona:m[2],por:"lo que elegiste antes"};
+  const kc=catPorTexto(desc);if(kc)return{rubro:kc.nombre,persona:kc.compartido?"Compartido":null,por:"tu categoría"};
   for(const r of REGLAS){if(r[1]==="Estética"&&YO()!=="Cami")continue;if(r[0]==="CS"){if(r[1].test(desc))return{rubro:r[2],persona:null,por:"regla"};continue}
     if(r[0].test(desc))return{rubro:r[1],persona:r[2]||null,por:"regla"}}return null}
 const YO=()=>(Sync.cfg.perfil||"Mati");const OTRO=()=>YO()==="Mati"?"Cami":"Mati";const personas=()=>[YO(),OTRO(),"Compartido"];
-const personaDef=r=>COMPARTIDO_DEF.has(r)?"Compartido":YO();
+const personaDef=r=>COMPARTIDO_DEF.has(r)||(catDe(r)||{}).compartido?"Compartido":YO();
 function cuentas(all){const c=S.config.cuentasV2||(YO()==="Cami"&&!S.config.cuentasV2?["Cuenta Cami"]:S.config.cuentas).map((n,i)=>({id:"c"+i,nombre:n,color:COLORES[i%COLORES.length],moneda:"ARS",incluir:true,saldoInicial:null,desde:null,archivada:false}));return all?c:c.filter(x=>!x.archivada)}
 const cuentaPorNombre=n=>cuentas(true).find(c=>c.nombre===n);
 const dotCta=c=>`<span class="dot" style="background:${c?c.color:"#7F8C8D"}" aria-hidden="true">${esc((c?c.nombre:"?").charAt(0).toUpperCase())}</span>`;
@@ -412,6 +414,65 @@ const papelPorId=k=>{const[m,id]=k.split("|");return (S.movs[m]||[]).find(x=>x.i
 async function eliminarDef(xs){for(const x of xs)await S.db.doc(`meses/${x.mes}/movs/${x.id}`).set({eliminado:true,mes:x.mes,actualizado:Date.now()})}
 async function guardarConfig(){S.config.cuentas=cuentas().map(c=>c.nombre);try{await S.db.doc("config/app").set(S.config)}catch(e){toast("No se guardó: "+(e.message||e.code));throw e}}
 async function guardarHab(){try{await S.db.doc("config/habituales").set({...S.hab,actualizado:Date.now()})}catch(e){toast("No se guardó: "+(e.message||e.code));throw e}}
+
+// ================= Categorías propias (v27, 30/12/2026) =================
+// Cada uno crea las suyas y viven en su perfil: un documento por categoría en categorias/<id>, con "actualizado", para que dos dispositivos no se pisen.
+// {tipo:"categoria", nombre, grupo, emoji, color, compartido, tope, palabras, archivada}. No crean topes: como mucho cuentan en uno que ya existe.
+// El nombre no se cambia, porque es lo que queda escrito en cada gasto. Archivada = no se ofrece más, pero sus gastos se siguen viendo igual.
+const GRUPOS_CAT=["Discrecionales","Necesarios variables","Fijos"];
+const EMOJIS_CAT=["🎤","🎓","🎵","🎨","📚","🗣️","💃","🧘","🏊","🎾","🎭","📷","🐶","🐱","👶","🚗","🚲","🔧","🧵","🌱","🏖️","🎮","⛪","⭐"];
+const RUBROS_BASE=new Set(Object.keys(RUBROS));
+let CATS=[];
+function aplicarCats(xs){Object.keys(RUBROS).forEach(k=>{if(!RUBROS_BASE.has(k)){delete RUBROS[k];delete ICO[k]}});
+  CATS=xs.filter(c=>c.nombre&&GRUPOS_CAT.includes(c.grupo)).sort((a,b)=>(a.creado||0)-(b.creado||0));
+  // si el mismo nombre se creó en dos dispositivos sin conexión, vale la primera
+  CATS=CATS.filter((c,i)=>!RUBROS_BASE.has(c.nombre)&&CATS.findIndex(x=>x.nombre===c.nombre)===i);
+  CATS.forEach(c=>{RUBROS[c.nombre]=c.grupo;ICO[c.nombre]=[c.emoji||"⭐",c.color||"#7F8C8D"]})}
+const catDe=n=>CATS.find(c=>c.nombre===n);
+const rubroVisible=r=>{const c=catDe(r);return !!RUBROS[r]&&!(c&&c.archivada)};
+const rubrosVis=(sel)=>Object.keys(RUBROS).filter(r=>rubroVisible(r)||r===sel);
+const catPalabras=c=>[c.nombre,...String(c.palabras||"").split(",")].map(norm).filter(Boolean);
+const catPorTexto=desc=>{const t=" "+norm(desc).replace(/[^a-z0-9ñ]+/g," ")+" ";return CATS.find(c=>!c.archivada&&catPalabras(c).some(p=>t.includes(" "+p.replace(/[^a-z0-9ñ]+/g," ").trim()+" ")))||null};
+// El tope de la categoría se guarda en el gasto (topeA con cat:true), así Finanzas HQ y los eventuales de la casa lo cuentan igual sin conocer la categoría.
+function topeDeCat(x){const c=catDe(x.rubro);if(!c||!c.tope)return null;return c.tope!=="eventuales"&&x.persona===OTRO()?null:c.tope}
+function conTopeCat(x){if(x.topeA&&x.topeA.cat)delete x.topeA;
+  if(!x.topeA&&(x.tipo==="gasto"||(x.tipo==="ingreso"&&x.ingTipo==="Reintegro"))){const k=topeDeCat(x);if(k)x.topeA={k,desde:null,por:YO(),fecha:hoyISO(),cat:true}}return x}
+function vCategorias(){const act=CATS.filter(c=>!c.archivada),arc=CATS.filter(c=>c.archivada);
+  const fila=c=>`<button type="button" class="cat" data-catedit="${esc(c.id)}">${ico(c.nombre)}<span class="n">${esc(c.nombre)}<br><small class="muted">${esc(c.grupo)} · ${c.tope?"cuenta en "+esc(TOPE_NOM[c.tope]||c.tope):"sin tope"}</small></span><span class="m muted">›</span></button>`;
+  return `<header class="top"><button type="button" class="back" data-back aria-label="Volver">←</button><h2 style="flex:1">Categorías</h2></header>
+  <button type="button" class="primary" data-go="catEdit" data-nueva="1">+ Nueva categoría</button>
+  <div class="card" style="padding-block:6px"><h3 style="padding-top:8px">Las que creaste</h3>${act.length?act.map(fila).join(""):`<div class="state">Todavía no creaste ninguna.</div>`}</div>
+  ${arc.length?`<div class="card" style="padding-block:6px"><h3 style="padding-top:8px">Archivadas</h3>${arc.map(fila).join("")}</div>`:""}
+  <div class="card"><h3>Las de siempre</h3>${GRUPOS.map(g=>`<div class="small"><b>${esc(g)}</b><br><span class="muted">${[...RUBROS_BASE].filter(r=>RUBROS[r]===g).map(esc).join(" · ")}</span></div>`).join("")}<p class="small muted" style="margin:0">Estas vienen con la app y no se editan.</p></div>`}
+function vCatEdit(p){const c=S.kc||(S.kc=p.nueva?{id:uid(),nombre:"",grupo:"Discrecionales",emoji:EMOJIS_CAT[0],color:COLORES[CATS.length%COLORES.length],compartido:false,tope:null,palabras:"",archivada:false,_nueva:true}:structuredClone(CATS.find(x=>x.id===p.id)||null));
+  if(!c)return `<header class="top"><button type="button" class="back" data-back aria-label="Volver">←</button><h2 style="flex:1">Categoría</h2></header><div class="card state">No existe.</div>`;
+  return `<header class="top"><button type="button" class="back" data-back aria-label="Volver">←</button><h2 style="flex:1">${c._nueva?"Nueva categoría":"Editar categoría"}</h2></header>
+  <form class="card" id="fCat" autocomplete="off">
+   <label>Nombre<input id="aKNom" maxlength="24" value="${esc(c.nombre)}" placeholder="ej. Mascotas" ${c._nueva?"":"readonly"}></label>
+   ${c._nueva?"":`<div class="hint">El nombre no se cambia para no desarmar los gastos ya cargados.</div>`}
+   <label>Grupo<select id="aKGru">${GRUPOS_CAT.map(g=>`<option ${g===c.grupo?"selected":""}>${esc(g)}</option>`).join("")}</select></label>
+   <div class="hint">Fijos: se paga todos los meses. Necesarios variables: hace falta, pero el monto cambia. Discrecionales: lo elegís vos.</div>
+   <label>En qué tope cuenta<select id="aKTope"><option value="">En ninguno</option>${[...TOPES_LISTA[YO()],"eventuales"].map(k=>`<option value="${k}" ${k===c.tope?"selected":""}>${esc(TOPE_NOM[k])}</option>`).join("")}</select></label>
+   <div class="hint">${c._nueva?"En cada gasto lo podés cambiar.":"Si lo cambiás, vale para los gastos que cargues desde ahora."}</div>
+   <label>Palabras para reconocerla<input id="aKPal" value="${esc(c.palabras||"")}" placeholder="ej. veterinaria, alimento del gato"></label>
+   <div class="hint">Opcional, separadas por comas. Si el comentario de un gasto tiene alguna, la app sugiere esta categoría.</div>
+   <div><label style="margin-bottom:6px">Ícono</label><div class="emos" role="group" aria-label="Ícono">${[...new Set([...EMOJIS_CAT,c.emoji])].map(e=>`<button type="button" data-emoji="${esc(e)}" aria-pressed="${e===c.emoji}">${esc(e)}</button>`).join("")}</div></div>
+   <div><label style="margin-bottom:6px">Color</label><div class="swatches">${COLORES.map(k=>`<button type="button" data-color="${k}" style="background:${k}" aria-pressed="${k===c.color}" aria-label="Color"></button>`).join("")}</div></div>
+   <label class="toggle"><input type="checkbox" id="aKComp" ${c.compartido?"checked":""}>Suele ser un gasto compartido</label>
+   <button class="primary" type="submit">${c._nueva?"Crear categoría":"Guardar"}</button>
+   ${c._nueva?"":`<button type="button" class="${c.archivada?"":"danger"}" data-act="catArch">${c.archivada?"Restaurar categoría":"Archivar categoría"}</button><div class="hint">Archivar la saca de la lista para elegir. Los gastos que ya la tienen no cambian.</div>`}
+  </form>`}
+function leerKc(){const g=i=>document.getElementById(i),c=S.kc;if(!c||!g("aKNom"))return;c.nombre=g("aKNom").value.replace(/\s+/g," ").trim();c.grupo=g("aKGru").value;c.tope=g("aKTope").value||null;c.palabras=g("aKPal").value.trim();c.compartido=g("aKComp").checked}
+async function catGuardar(cambio,msg){leerKc();const c=S.kc;if(!c||c._env)return;
+  if(!c.nombre)return toast("Poné un nombre.");
+  if(c._nueva){const n=norm(c.nombre),ya=Object.keys(ICO).find(k=>norm(k)===n);
+    if(ya){const a=catDe(ya);return toast(a&&a.archivada?`"${ya}" está archivada: restaurala desde Registro → Categorías.`:`Ya existe "${ya}".`)}
+    c.nombre=cap(c.nombre)}
+  c._env=true;const{_nueva,_env,id,...l}=c;const doc={...l,...cambio,tipo:"categoria",creado:c.creado||Date.now(),actualizado:Date.now()};
+  try{await S.db.doc("categorias/"+id).set(doc)}catch(e){c._env=false;return toast("No se guardó: "+(e.message||e.code))}
+  aplicarCats([...CATS.filter(x=>x.id!==id),{id,...doc}]);
+  S.kc=null;const f=S.form;if(_nueva&&f&&S.stack.length>1&&S.stack[S.stack.length-2].name==="cargar"){f.rubro=doc.nombre;f.touchedRubro=true;f.topeK=null;if(!f.touchedPersona)f.persona=personaDef(f.rubro);S.showAllRub=false}
+  toast(msg||(_nueva?"Categoría creada":"Guardado"));back()}
 
 // ================= Dividido (v25, 22/12/2026) =================
 // Pagás por varios y después te devuelven. El gasto vale lo que llevás puesto y baja a medida que te pagan (así lo pidió Mati):
@@ -579,7 +640,7 @@ function divBloque(f,ed){if(ed&&ed.compartida)return "";
     <div class="row"><label>Parte de ${esc(OTRO())}<input id="iOtro" inputmode="decimal" value="${esc(f.otro)}" placeholder="si estaba"></label><label>Tu parte al final<input id="iParte" inputmode="decimal" value="${esc(f.parte)}" placeholder="opcional"></label></div>
     <div class="small" id="divInfo" aria-live="polite">${divInfo(f)}</div></div>`}`}
 function frecuentes(sel){const cnt={};todosMovs().forEach(x=>{if(x.tipo==="gasto"&&!x.archivado&&x.creado)cnt[x.rubro]=(cnt[x.rubro]||0)+1});
-  let top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);FRECUENTES_DEF.forEach(r=>{if(!top.includes(r))top.push(r)});top=top.filter(r=>RUBROS[r]).slice(0,7);
+  let top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);FRECUENTES_DEF.forEach(r=>{if(!top.includes(r))top.push(r)});top=top.filter(rubroVisible).slice(0,7);
   if(sel&&!top.includes(sel))top=[sel,...top.slice(0,6)];return top}
 // Pedido 1 (v22): al cargar un gasto nuevo (o un Reintegro), se ve y se puede elegir en qué tope cuenta, antes de guardar.
 function cuentaEnBloque(f){
@@ -600,7 +661,7 @@ function vCargar(){
   if(sg&&!f.touchedRubro){f.rubro=sg.rubro;if(!f.touchedPersona)f.persona=sg.persona||personaDef(sg.rubro)}
   const sl=saldos();const cta=cuentaPorNombre(f.cuenta);
   const tile=r=>`<button type="button" class="tile" data-rubro="${esc(r)}" aria-pressed="${f.rubro===r}">${ico(r)}<span>${esc(r)}</span></button>`;
-  const grid=S.showAllRub?GRUPOS.map(g=>`<div class="grp">${g}</div>`+Object.keys(RUBROS).filter(r=>RUBROS[r]===g).map(tile).join("")).join("")+`<button type="button" class="tile" data-act="menosRub"><span class="ico" style="background:var(--sunk);color:var(--fg)">−</span><span>Menos</span></button>`
+  const grid=S.showAllRub?GRUPOS.map(g=>`<div class="grp">${g}</div>`+rubrosVis(f.rubro).filter(r=>RUBROS[r]===g).map(tile).join("")).join("")+`<div class="grp"></div><button type="button" class="tile" data-go="catEdit" data-nueva="1"><span class="ico" style="background:var(--accent-soft);color:var(--accent)">✚</span><span>Nueva categoría</span></button>`+`<button type="button" class="tile" data-act="menosRub"><span class="ico" style="background:var(--sunk);color:var(--fg)">−</span><span>Menos</span></button>`
     :frecuentes(f.rubro).map(tile).join("")+`<button type="button" class="tile" data-act="masRub"><span class="ico" style="background:var(--sunk);color:var(--fg)">+</span><span>Más</span></button>`;
   const h=hoyISO(),dts=[[h,"hoy"],[addDias(h,-1),"ayer"],[addDias(h,-2),"anteayer"]];const otra=!dts.some(([d])=>d===f.fecha);
   const fd=d=>fFecha(d).slice(0,5);
@@ -641,14 +702,14 @@ function vCargar(){
   </form>`}
 function bloqueTope(ed){if(!(ed.tipo==="gasto"||(ed.tipo==="ingreso"&&ed.ingTipo==="Reintegro")))return "";const nat=topeNatural(ed),act=topeDe(ed);
   return `<div class="card" style="gap:8px;background:var(--sunk)"><b class="small">Este gasto cuenta en…</b>
-   <div class="small">${act?`Cuenta en <b>${esc(TOPE_NOM[act])}</b>`:"No cuenta en ningún tope"}${ed.topeA?`<br><span class="muted">${esc(notaTope(ed))}</span>`:""}</div>
+   <div class="small">${act?`Cuenta en <b>${esc(TOPE_NOM[act])}</b>`:"No cuenta en ningún tope"}${ed.topeA&&!ed.topeA.cat?`<br><span class="muted">${esc(notaTope(ed))}</span>`:""}</div>
    <div class="row"><label>Pasar a<select id="iTope"><option value="">elegí un tope</option>${[...TOPES_LISTA[YO()],"eventuales"].filter(k=>k!==act).map(k=>`<option value="${k}">${esc(TOPE_NOM[k])}</option>`).join("")}</select></label>
    <button type="button" data-act="topePasar" style="align-self:end">Pasar este gasto</button></div>
-   ${ed.topeA?`<button type="button" class="ghost" data-act="topeVolver">Volver a ${esc(nat?TOPE_NOM[nat]:"sin tope")}</button>`:""}
+   ${ed.topeA&&!ed.topeA.cat?`<button type="button" class="ghost" data-act="topeVolver">Volver a ${esc(nat?TOPE_NOM[nat]:"sin tope")}</button>`:""}
    <div class="hint">El rubro no cambia (en el registro y en la planilla sigue siendo ${esc(ed.rubro||"")}). Solo cambia en qué tope cuenta, y queda anotado quién y cuándo lo pasó.</div></div>`}
 async function cambiarTope(k){const ed=S.editing;if(!ed)return;const path=`meses/${ed.mes}/movs/${ed.id}`;const cur=LocalDB.raw(path);if(!cur)return;
-  const nuevo={...cur,actualizado:Date.now()};if(k)nuevo.topeA={k,desde:topeNatural(cur),por:YO(),fecha:hoyISO()};else delete nuevo.topeA;
-  try{await S.db.doc(path).set(nuevo);S.editing={...ed,...nuevo};toast(k?`Ahora cuenta en ${TOPE_NOM[k]}`:"Volvió a su tope");render(true)}catch(e){toast("No se guardó: "+(e.message||e.code))}}
+  const nuevo={...cur,actualizado:Date.now()};if(k)nuevo.topeA={k,desde:topeNatural(cur),por:YO(),fecha:hoyISO()};else delete nuevo.topeA;conTopeCat(nuevo);
+  try{await S.db.doc(path).set(nuevo);S.editing={...ed,topeA:undefined,...nuevo};toast(k?`Ahora cuenta en ${TOPE_NOM[k]}`:"Volvió a su tope");render(true)}catch(e){toast("No se guardó: "+(e.message||e.code))}}
 function archBloque(ed){
   const nd=ed.dividido?divDevs(ed.id).length:0;
   const av=nd?`<div class="need">Tiene ${nd} devoluci${nd>1?"ones cargadas":"ón cargada"}. Si lo sacás, archivá o borrá también esas transferencias para que los saldos queden bien.</div>`
@@ -693,10 +754,13 @@ async function guardar(){
     if(f.ingTipo==="Reintegro"){base.rubro=f.rubro;base.persona=f.persona||personaDef(f.rubro)}
     docs.push(base)}
   if(!S.editing&&f.topeK){docs.forEach(d=>{if(d.tipo==="gasto"||(d.tipo==="ingreso"&&d.ingTipo==="Reintegro")){const nat=topeNatural(d);if(f.topeK!==nat)d.topeA={k:f.topeK,desde:nat,por:YO(),fecha:hoyISO()}}})}
+  if(!S.editing)docs.forEach(conTopeCat);
   const btn=$("#bGuardar");btn.disabled=true;
   try{
     if(S.editing){const ed=S.editing;const nuevo={...ed,...docs[0]};delete nuevo.id;delete nuevo.reservado;
-      if(nuevo.topeA){const natNuevo=topeNatural(nuevo);if(nuevo.topeA.k===natNuevo)delete nuevo.topeA;else nuevo.topeA={...nuevo.topeA,desde:natNuevo}}
+      if(nuevo.topeA&&nuevo.topeA.cat){if(nuevo.rubro!==ed.rubro||nuevo.persona!==ed.persona)delete nuevo.topeA}
+      else if(nuevo.topeA){const natNuevo=topeNatural(nuevo);if(nuevo.topeA.k===natNuevo)delete nuevo.topeA;else nuevo.topeA={...nuevo.topeA,desde:natNuevo}}
+      if(!nuevo.topeA)conTopeCat(nuevo);
       if(nuevo.mes!==ed.mes){await S.db.doc(`meses/${nuevo.mes}/movs/${ed.id}`).set(nuevo);await S.db.doc(`meses/${ed.mes}/movs/${ed.id}`).update({archivado:true,movidoA:nuevo.mes,actualizado:Date.now()})}
       else await S.db.doc(`meses/${ed.mes}/movs/${ed.id}`).set(nuevo);toast("Cambios guardados")}
     else{for(const d of docs){d.creado=Date.now();subMes(d.mes);await S.db.collection(`meses/${d.mes}/movs`).doc().set(d)}toast(docs.some(d=>d.tipo==="ajuste")?`Guardado y sumado a ${docs.find(d=>d.tipo==="ajuste").cuenta}`:docs.length>1?`Guardado en ${docs.length} cuotas`:"Guardado")}
@@ -938,15 +1002,15 @@ function vFondos(p){const mes=mesDe(hoyISO());needFondos([mes]);
 // Cada gasto cuenta en un tope según su rubro. Lo de "Compartido" cuenta como propio; lo cargado a nombre del otro no cuenta.
 // Se puede pasar un gasto a otro tope (x.topeA) sin cambiar el rubro: el registro y la planilla siguen mostrando el rubro real.
 function topeNatural(x){if(x.tipo!=="gasto"&&!(x.tipo==="ingreso"&&x.ingTipo==="Reintegro"))return null;const r=x.rubro,L=TOPES_LISTA[YO()]||[];
-  if(EVENT_RUB.includes(r))return "eventuales";if(x.persona===OTRO())return null;
+  if(EVENT_RUB.includes(r)||topeDeCat(x)==="eventuales")return "eventuales";if(x.persona===OTRO())return null;
   if(r==="Salidas"||r==="Delivery")return "salidas";if(r==="Comida del día")return "comida";if(r==="Joda"||r==="Flores")return "joda";
   if(r==="Bajón")return L.includes("bajon")?"bajon":null;if(r==="Estética")return L.includes("estetica")?"estetica":"ropa";
-  if(r==="Ropa y cuidado personal")return "ropa";return null}
+  if(r==="Ropa y cuidado personal")return "ropa";return topeDeCat(x)}
 const topeDe=x=>{const k=x.topeA&&x.topeA.k;return k?(TOPE_VIEJO[k]||k):topeNatural(x)};
 const movsTope=(xs,k)=>xs.filter(x=>!x.archivado&&topeDe(x)===k).sort((a,b)=>b.fecha.localeCompare(a.fecha));
 const sumX=xs=>xs.reduce((a,x)=>a+(x.tipo==="ingreso"?-x.monto:x.monto),0);
 const sumTope=(xs,k)=>sumX(movsTope(xs,k));
-const notaTope=x=>x.topeA?`Cuenta en ${TOPE_NOM[x.topeA.k]||x.topeA.k} · pasado desde ${x.topeA.desde?TOPE_NOM[x.topeA.desde]||x.topeA.desde:"ningún tope"} por ${x.topeA.por} el ${fCorta(x.topeA.fecha)}`:"";
+const notaTope=x=>x.topeA&&!x.topeA.cat?`Cuenta en ${TOPE_NOM[x.topeA.k]||x.topeA.k} · pasado desde ${x.topeA.desde?TOPE_NOM[x.topeA.desde]||x.topeA.desde:"ningún tope"} por ${x.topeA.por} el ${fCorta(x.topeA.fecha)}`:"";
 // Eventuales de la casa: lo propio + lo del otro (del script). Lo del otro se ve pero no se edita.
 function evMes(mes,soloOtro){const own=soloOtro?[]:movsTope(movsDe(mes),"eventuales");
   const ot=(S.evOtro[mes]||[]).filter(x=>!x.archivado&&!x.borrado&&!x.eliminado&&topeDe(x)==="eventuales").map(x=>({...x,_otro:true}));
@@ -999,6 +1063,7 @@ function vMas(){
    <button type="button" data-go="lista" data-mesact="1"><span>Movimientos del mes y CSV</span><small>${esc(nombreMes(mesDe(hoyISO())))}</small></button>
    <button type="button" data-go="divididos"><span>${DIV_NOMS}</span><small>${divAbiertos().length?divAbiertos().length+" sin terminar":"ninguno sin terminar"}</small></button>
    <button type="button" data-go="actividad"><span>Actividad</span><small>qué se cargó, cambió o borró</small></button>
+   <button type="button" data-go="categorias"><span>Categorías</span><small>${CATS.filter(c=>!c.archivada).length||"ninguna"} tuya${CATS.filter(c=>!c.archivada).length>1?"s":""}</small></button>
    <button type="button" data-go="papelera"><span>Papelera</span><small>${enPapelera().length||"vacía"}</small></button>
    <button type="button" data-go="sync"><span>Sincronización con la planilla</span><small>${esc(Sync.resumen())}</small></button>
   </div>
@@ -1067,20 +1132,24 @@ function vHabEdit(p){const h=S.he||(S.he=p.nuevo?{id:"h"+uid(),desc:"",monto:"",
   <div class="row"><label>Monto estimado<input id="hMonto" inputmode="decimal" value="${esc(h.monto)}"></label><label>Día del mes<input id="hDia" type="number" min="1" max="31" value="${h.dia||1}"></label></div>
   <div class="row"><label>Se repite<select id="hFrec"><option value="mensual" ${h.frec!=="semanal"?"selected":""}>Todos los meses</option><option value="semanal" ${h.frec==="semanal"?"selected":""}>Todas las semanas</option></select></label>
   <label>Día de la semana (si es semanal)<select id="hDsem">${DSEM.map((d,i)=>`<option value="${i}" ${(h.dsem??5)===i?"selected":""}>${d}</option>`).join("")}</select></label></div>
-  <div class="row"><label>Rubro<select id="hRubro">${Object.keys(RUBROS).map(r=>`<option ${r===h.rubro?"selected":""}>${esc(r)}</option>`).join("")}</select></label>
+  <div class="row"><label>Rubro<select id="hRubro">${rubrosVis(h.rubro).map(r=>`<option ${r===h.rubro?"selected":""}>${esc(r)}</option>`).join("")}</select></label>
   <label>De quién<select id="hPers">${PERSONAS.map(x=>`<option ${x===h.persona?"selected":""}>${x}</option>`).join("")}</select></label></div>
   <label>Cuenta<select id="hCta">${cuentas().map(c=>`<option ${c.nombre===h.cuenta?"selected":""}>${esc(c.nombre)}</option>`).join("")}</select></label>
   <button class="primary" type="submit">Guardar</button>
   ${h._nuevo?"":`<button type="button" class="${h.activo?"danger":""}" data-act="habToggle">${h.activo?"Desactivar":"Activar"}</button>`}</form>`}
 // Topes de solo lectura (v21, 4/11/2026): se ve de dónde sale cada tope; no se editan desde la app (los ingresos son fijos).
 // Si cambia la proyección, Claude actualiza PROY y TOPES_DEF en una versión nueva.
+// v27 (25/12/2026, Mati): Pilates de Cami $107.000 reemplaza al kinesiólogo ($85.000): gastos generales 4.065.900. Los topes no cambian.
 // v23 (26/11/2026): PROY vale desde diciembre 2026 (dólar 1.650, gastos generales 4.043.900); PROY_ANT es la de la v21 y se sigue mostrando en los meses hasta noviembre 2026.
 const PROY_ANT={fecha:"2/11/2026",ingresos:[["Mati","USD 2.100 × $1.600",3360000],["Cami","estimado",1600000]],generales:4015900,eventuales:200000,
   cuotas:{Mati:[{motivo:"Cuota del celular",monto:60069,hasta:"2027-08"}],Cami:[]}};
-const PROY={fecha:"26/11/2026",ingresos:[["Mati","USD 2.100 × $1.650",3465000],["Cami","estimado",1600000]],generales:4043900,eventuales:200000,
+// PROY_DIC: diciembre 2026. PROY (30/12/2026, Mati): desde enero suma Clases de Cami (canto) $90.000: gastos generales 4.155.900. Los topes no cambian.
+const PROY_DIC={fecha:"25/12/2026",ingresos:[["Mati","USD 2.100 × $1.650",3465000],["Cami","estimado",1600000]],generales:4065900,eventuales:200000,
+  cuotas:{Mati:[{motivo:"Cuota del celular",monto:60069,hasta:"2027-08"}],Cami:[]}};
+const PROY={fecha:"30/12/2026",ingresos:[["Mati","USD 2.100 × $1.650",3465000],["Cami","estimado",1600000]],generales:4155900,eventuales:200000,
   cuotas:{Mati:[{motivo:"Cuota del celular",monto:60069,hasta:"2027-08"}],Cami:[]}};
 function vOrigenTopes(){const T=topesCfg(),D=TOPES_DEF[YO()]||TOPES_DEF.Mati,mes=mesDe(hoyISO());needFondos([mes]);
-  const P=mes<"2026-12"?PROY_ANT:PROY;
+  const P=mes<"2026-12"?PROY_ANT:mes<"2027-01"?PROY_DIC:PROY;
   const ing=P.ingresos.reduce((a,x)=>a+x[2],0),resto=ing-P.generales,mitad=resto/2;
   const ks=TOPES_LISTA[YO()];const suma=ks.reduce((a,k)=>a+(+T[k]||0),0),sobra=mitad-suma;
   const L=(a,b,cls)=>`<div class="trow"><div class="h"${cls?` style="${cls}"`:""}><span>${a}</span><span>${b}</span></div></div>`;
@@ -1099,8 +1168,8 @@ function vOrigenTopes(){const T=topesCfg(),D=TOPES_DEF[YO()]||TOPES_DEF.Mati,mes
    ${L("<b>Mitad del resto</b>",`<b>${esc(fmt(mitad))}</b>`)}
    ${ks.map(k=>L(esc(TOPE_NOM[k]),"−"+esc(fmt(+T[k]||0)))).join("")}
    ${L("<b>Sobrante</b>",`<b>${esc(fmt(sobra))}</b>`)}
-   ${cuotas.map(c=>`<div class="small muted">${esc(c.motivo)} ${esc(fmt(c.monto))} por mes${c.hasta?` hasta ${esc(nombreMes(c.hasta).toLowerCase())}`:""}: la cubren el sobrante${desc.length?` y ${desc.map(d=>`${fmt(d.monto)} de ${(TOPE_NOM[d.k]||d.k).toLowerCase()}`).join(" y ")}`:""}.</div>`).join("")}
-   ${cuotas.length?L("<b>Queda libre</b>",`<b>${esc(fmt(libre))}</b>`):""}</div>
+   ${cuotas.map(c=>`<div class="small muted">${esc(c.motivo)} ${esc(fmt(c.monto))} por mes${c.hasta?` hasta ${esc(nombreMes(c.hasta).toLowerCase())}`:""}: ${libre<0?"el sobrante no alcanza para cubrirla":"la cubre el sobrante"}${desc.length?` y ${desc.map(d=>`${fmt(d.monto)} de ${(TOPE_NOM[d.k]||d.k).toLowerCase()}`).join(" y ")}`:""}.</div>`).join("")}
+   ${cuotas.length?L(libre<0?"<b>Falta cubrir</b>":"<b>Queda libre</b>",`<b>${esc(fmt(Math.abs(libre)))}</b>`):""}</div>
   ${hayFondosEsteMes(mes)?`<p class="small muted" style="margin:0">Este mes hay fondos pasados entre topes: ver Topes.</p>`:""}
   <p class="small muted" style="margin:0">Proyección del ${esc(P.fecha)} (pestaña "Proyección Mati y Cami"). Los topes no se cambian desde la app: como los ingresos son fijos, subir uno implica bajar otro, y eso se decide con Claude en el chat del proyecto. Para un gasto puntual podés pasarlo a otro tope desde el gasto.</p>`}
 
@@ -1171,7 +1240,7 @@ function vSubEdit(p){const s=S.se||(S.se=p.nuevo?{id:"s"+uid(),tipo:"s",servicio
     <label>Último pago<input id="sUlt" type="date" value="${esc(s.ultimo||"")}"></label></div>
    <div class="row"><label>Tipo<select id="sTipo"><option value="s" ${s.tipo!=="d"?"selected":""}>Suscripción</option><option value="d" ${s.tipo==="d"?"selected":""}>Débito automático</option></select></label>
     <label>Se paga con<input id="sMedio" value="${esc(s.medio||"")}"></label></div>
-   <div class="row"><label>Rubro<select id="sRub">${Object.keys(RUBROS).map(r=>`<option ${r===s.rubro?"selected":""}>${esc(r)}</option>`).join("")}</select></label>
+   <div class="row"><label>Rubro<select id="sRub">${rubrosVis(s.rubro).map(r=>`<option ${r===s.rubro?"selected":""}>${esc(r)}</option>`).join("")}</select></label>
     <label>Palabra para reconocer el pago<input id="sMatch" value="${esc(s.match||"")}" placeholder="ej. netflix"></label></div>
    <label>Nota<input id="sNota" value="${esc(s.nota||"")}"></label>
    ${s._nuevo?"":`<label class="toggle"><input type="checkbox" id="sRev" ${s.estado==="revisar"?"checked":""}>Ya no me interesa: quiero darla de baja</label>`}
@@ -1219,9 +1288,9 @@ function vPapelItem(p){const x=papelPorId(p.k);if(!x)return `<header class="top"
 // ================= render =================
 function render(full){if(!S.ready)return;
   const a=document.activeElement;if(!full&&a&&a.id&&/^(i|c|t|a|h|p|s)[A-Z]/.test(a.id)&&a.tagName!=="BUTTON")return;
-  if(scr().name==="cargar"&&!full)leerForm();if(scr().name==="dividido"&&!full)leerDv();
+  if(scr().name==="cargar"&&!full)leerForm();if(scr().name==="dividido"&&!full)leerDv();if(scr().name==="catEdit"&&!full)leerKc();
   S._sl=null;const s=scr();
-  const V={tope:vTope,inicio:vInicio,cuentas:vCuentas,topes:vTopes,mas:vMas,cargar:vCargar,lista:vLista,cuenta:vCuenta,cuentaEdit:vCuentaEdit,transfer:vTransfer,ajuste:vAjuste,habituales:vHabituales,habEdit:vHabEdit,origenTopes:vOrigenTopes,pagos:vPagos,actividad:vActividad,movSimple:vMovSimple,papelera:vPapelera,papelItem:vPapelItem,subs:vSubs,subEdit:vSubEdit,sync:vSync,fondos:vFondos,divididos:vDivididos,dividido:vDividido};
+  const V={tope:vTope,inicio:vInicio,cuentas:vCuentas,topes:vTopes,mas:vMas,cargar:vCargar,lista:vLista,cuenta:vCuenta,cuentaEdit:vCuentaEdit,transfer:vTransfer,ajuste:vAjuste,habituales:vHabituales,habEdit:vHabEdit,origenTopes:vOrigenTopes,pagos:vPagos,actividad:vActividad,movSimple:vMovSimple,papelera:vPapelera,papelItem:vPapelItem,subs:vSubs,subEdit:vSubEdit,sync:vSync,fondos:vFondos,divididos:vDivididos,dividido:vDividido,categorias:vCategorias,catEdit:vCatEdit};
   $("#view").innerHTML=(V[s.name]||vInicio)(s);
   $("#fab").hidden=!["inicio","cuentas","topes","pagos"].includes(s.name);
   document.querySelectorAll("nav.tabs button").forEach(b=>{b.setAttribute("aria-current",b.dataset.tab===S.tab?"page":"false");if(b.dataset.tab==="pagos")b.hidden=YO()!=="Mati"});navSync()}
@@ -1236,7 +1305,7 @@ function calcKey(k){leerForm();const f=S.form;let v=f.monto||"";
 $("#view").addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;const f=S.form;
   if("back" in d)return back();
   if(d.go){const p={};if(d.k)p.k=d.k;if(d.transf)p.transf=1;if(d.c)p.c=d.c;if(d.nueva)p.nueva=1;if(d.nuevo)p.nuevo=1;if(d.fhacia)p.hacia=d.fhacia;if(d.mesact){S.home.per="mes";S.home.ref=hoyISO();ensureSubs()}
-    if(d.go==="cuentaEdit")S.ce=null;if(d.go==="transfer")S.tf=null;if(d.go==="ajuste")S.aj=null;if(d.go==="habEdit")S.he=null;if(d.go==="subEdit")S.se=null;if(d.go==="fondos")S.ff=null;return go(d.go,p)}
+    if(d.go==="cuentaEdit")S.ce=null;if(d.go==="catEdit"){S.kc=null;if(scr().name==="cargar")leerForm()}if(d.go==="transfer")S.tf=null;if(d.go==="ajuste")S.aj=null;if(d.go==="habEdit")S.he=null;if(d.go==="subEdit")S.se=null;if(d.go==="fondos")S.ff=null;return go(d.go,p)}
   if(d.ajmodo&&S.aj){S.aj.modo=d.ajmodo;render(true);const i=$("#aReal");if(i)i.focus();return}
   if(d.htipo){S.home.tipo=d.htipo;return render(true)}
   if(d.cal){S.home.per="dia";S.home.ref=d.cal;S.calMes=null;ensureSubs();return render(true)}
@@ -1260,9 +1329,11 @@ $("#view").addEventListener("click",async e=>{const t=e.target.closest("button")
     if(x.tipo==="transferencia"||x.tipo==="ajuste"){S.editing=x;return go("movSimple")}
     if(x.dividido&&!x.archivado)return go("dividido",{id:x.id});
     return abrirCargar(formDesdeMov(x),x)}
-  if(d.habOk){const[hid,hf]=d.habOk.split("@");const h=S.hab.items.find(x=>x.id===hid);if(!h)return;try{const m=movDesdeHab(h,+h.monto,hf);subMes(m.mes);await S.db.collection(`meses/${m.mes}/movs`).doc().set(m);toast(`${h.desc} cargado`)}catch(err){toast("No se guardó: "+(err.message||err.code))}return}
+  if(d.habOk){const[hid,hf]=d.habOk.split("@");const h=S.hab.items.find(x=>x.id===hid);if(!h)return;try{const m=conTopeCat(movDesdeHab(h,+h.monto,hf));subMes(m.mes);await S.db.collection(`meses/${m.mes}/movs`).doc().set(m);toast(`${h.desc} cargado`)}catch(err){toast("No se guardó: "+(err.message||err.code))}return}
   if(d.habEdit){const[hid,hf]=d.habEdit.split("@");const h=S.hab.items.find(x=>x.id===hid);if(!h)return;const fm=nuevoForm();Object.assign(fm,{monto:String(h.monto),desc:h.desc,rubro:h.rubro,persona:h.persona,cuenta:h.cuenta,fecha:hf||fechaHab(h),touchedRubro:true,touchedPersona:true,habitual:h.id});return abrirCargar(fm)}
   if(d.habSkip){S.hab.saltados=[...S.hab.saltados,d.habSkip].slice(-200);try{await guardarHab();toast("Salteado")}catch{}render(true);return}
+  if(d.catedit){S.kc=null;return go("catEdit",{id:d.catedit})}
+  if(scr().name==="catEdit"&&S.kc&&(d.emoji||d.color)){leerKc();if(d.emoji)S.kc.emoji=d.emoji;else S.kc.color=d.color;return render(true)}
   if(d.color&&S.ce){leerCta();S.ce.color=d.color;return render(true)}
   if(d.dsug!==undefined&&S.form){leerForm();S.form.desc=d.dsug;if(!S.form.touchedRubro){const sg=suggest(d.dsug);S.form.rubro=sg?sg.rubro:null;if(!S.form.touchedPersona)S.form.persona=sg?(sg.persona||personaDef(sg.rubro)):null}render(true);const b=document.getElementById("descSug");if(b)b.hidden=true;return}
   if(d.sube){S.se=null;return go("subEdit",{id:d.sube})}
@@ -1282,6 +1353,7 @@ $("#view").addEventListener("click",async e=>{const t=e.target.closest("button")
   }
   const act=d.act;if(!act)return;
   if(act.startsWith("div"))return divAccion(act);
+  if(act==="catArch"){const a=!S.kc.archivada;return catGuardar({archivada:a},a?"Categoría archivada":"Categoría restaurada")}
   if(act==="ctaOrden"){S.ordenCtas=!S.ordenCtas;return render(true)}
   if(act==="syncNow"){await Sync.push(true);return render(true)}
   if(act==="syncPull"){S.confirmPull=true;return render(true)}
@@ -1342,6 +1414,7 @@ function leerTf(){const g=i=>document.getElementById(i);const t=S.tf;if(!t)retur
 function leerCta(){const g=i=>document.getElementById(i);const c=S.ce;if(!c||!g("cNombre"))return;c.nombre=g("cNombre").value.trim();c.moneda=g("cMon").value;const s=g("cSaldo").value.trim();c.saldoInicial=s===""?null:evalMonto(s.replace(/^−/,"-"));c.desde=g("cDesde").value||hoyISO();c.incluir=g("cIncl").checked;c.seccion=g("cSecc").value}
 $("#view").addEventListener("submit",async e=>{e.preventDefault();const id=e.target.id;const g=i=>document.getElementById(i);
   if(id==="fMov")return guardar();
+  if(id==="fCat")return catGuardar({});
   if(id==="fDev")return divDevolucion();
   if(id==="fSub")return subGuardar();
   if(id==="fSync"){Sync.cfg.url=g("sUrl").value.trim();Sync.cfg.key=g("sKey").value.trim();await Sync.save();const r=await Sync.ping();toast(r);
@@ -1444,6 +1517,7 @@ async function divDevolucion(){leerDv();const x=divPorId(scr().id),t=S.dv;if(!x|
   try{const evf=await LocalDB.meta("evFondosOtro");if(evf)S.evFondosOtro=evf.docs||{}}catch{}
   const db=S.db;
   db.doc("config/app").onSnapshot(s=>{if(s.exists){const d=s.data();S.config={...structuredClone(DEF_CONFIG),...structuredClone(d),params:{...DEF_CONFIG.params,...(d.params||{})}};ensureSubs();if(!S.config.v20)setTimeout(migrarV20,1500)}render(false)});
+  db.collection("categorias").onSnapshot(s=>{aplicarCats(s.docs.map(d=>({id:d.id,...d.data()})));render(false)});
   db.doc("config/memo").onSnapshot(s=>{if(s.exists)S.memo=(s.data().items||[]).map(x=>[x.k,x.r,x.p])});
   db.doc("config/descs").onSnapshot(s=>{if(s.exists)S.descs=structuredClone(s.data().items||{})});
   db.doc("config/suscripciones").onSnapshot(s=>{if(s.exists)S.subsDoc={items:structuredClone(s.data().items||[]),v10:!!s.data().v10};render(false)});
